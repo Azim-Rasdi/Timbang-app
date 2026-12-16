@@ -9,6 +9,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import app.timbang.core.CaloriePlan
 import app.timbang.core.ManualEntry
 import app.timbang.core.PersonAssigner
 import java.time.LocalDateTime
@@ -89,6 +90,13 @@ fun DashboardScreen(state: UiState, today: LocalDate, vm: MainViewModel) {
             }
         }
         GoalCard(state)
+        d.person?.let { p ->
+            // Calorie targets are for losing (or keeping) weight, not for gaining.
+            val g = p.goal
+            if (g == null || g.goalKg < g.startKg) {
+                CaloriesCard(p, CaloriePlan.of(p, d.points, today, d.goal?.neededKgPerWeek), p.goal != null, vm::savePerson)
+            }
+        }
         TrendChart(d.points, d.person?.goal, today)
         BodyCard(d.points, today, d.bodyChange)
         MonthlyTable(d.monthly, d.person?.goal?.startDate)
@@ -210,7 +218,7 @@ fun Big(text: String, color: androidx.compose.ui.graphics.Color = androidx.compo
     Text(text, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = color)
 
 @Composable
-fun Small(text: String) = Text(text, fontSize = 12.sp, color = Muted)
+fun Small(text: String, modifier: Modifier = Modifier) = Text(text, modifier, fontSize = 12.sp, color = Muted)
 
 /** A headline number: big, bold, digits lined up. */
 @Composable

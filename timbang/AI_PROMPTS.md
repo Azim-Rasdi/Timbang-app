@@ -88,11 +88,13 @@ have no Google Drive access, use the timbang-backup.json I attached, or ask me t
 
 FILE FORMAT
 - people[]: id, name, sex, birth_date, height_cm, health_connect (true = the phone's owner,
-  which is me), goal {start_date, start_kg, goal_kg, goal_date} (may be missing).
+  which is me), activity (sedentary / light / moderate / very, or missing), pace (gentle /
+  steady / goal), goal {start_date, start_kg, goal_kg, goal_date} (may be missing).
 - readings[]: time (ISO with offset; use the offset's local date), person (an id in people, or
   null = unassigned), weight_kg, impedance_ohm, bmi, body_fat_pct, lean_mass_kg (weight minus
   fat minus bone), bone_mass_kg, body_water_pct, visceral_fat, bmr_kcal, muscle_pct,
   health_connect. Body composition fields are null for weigh-ins without impedance (shoes on).
+  A reading whose id starts with "manual-" was typed in by hand (weight only).
 - Ignore fields you don't recognise.
 
 CHECKS FIRST

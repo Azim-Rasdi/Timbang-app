@@ -55,6 +55,11 @@ class MigrationTest {
             assertEquals("Owner", p.name)
             assertEquals(175.0, p.heightCm!!, 1e-9)
             assertEquals(true, p.sendsToHealthConnect)
+            assertEquals(null, p.activity)
+            assertEquals(app.timbang.core.Pace.STEADY, p.pace)
+            dao.upsertPerson(PersonEntity.from(p.copy(activity = app.timbang.core.Activity.LIGHT, pace = app.timbang.core.Pace.GOAL)))
+            assertEquals(app.timbang.core.Activity.LIGHT, dao.person("p1")!!.toPerson().activity)
+            assertEquals(app.timbang.core.Pace.GOAL, dao.person("p1")!!.toPerson().pace)
             // And new people save in the new layout (no weight range).
             dao.upsertPerson(PersonEntity.from(p.copy(id = "p2", name = "Child")))
             assertEquals(2, dao.people().first().size)

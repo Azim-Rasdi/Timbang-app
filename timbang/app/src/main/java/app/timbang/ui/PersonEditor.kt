@@ -1,5 +1,6 @@
 package app.timbang.ui
 
+import app.timbang.core.Pace
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +39,7 @@ fun PersonEditor(initial: Person?, onSave: (Person) -> Unit, onDismiss: () -> Un
     var sex by remember { mutableStateOf(initial?.sex) }
     var birth by remember { mutableStateOf(initial?.birthDate) }
     var height by remember { mutableStateOf(initial?.heightCm?.let { kg(it, 0) } ?: "") }
+    var activity by remember { mutableStateOf(initial?.activity) }
     var hc by remember { mutableStateOf(initial?.sendsToHealthConnect ?: defaultHealthConnect) }
     var goalOn by remember { mutableStateOf(initial?.goal != null) }
     var gStart by remember { mutableStateOf(initial?.goal?.startDate ?: LocalDate.now()) }
@@ -69,6 +71,8 @@ fun PersonEditor(initial: Person?, onSave: (Person) -> Unit, onDismiss: () -> Un
                     clearable = true, initialShown = LocalDate.now().minusYears(30),
                 )
                 Field("Height (cm)", height, KeyboardType.Decimal) { height = it }
+                Eyebrow("Activity (for the calorie target)", Modifier.padding(top = 8.dp))
+                ActivityChoices(activity) { activity = it }
                 Small("Weigh-ins within ${kg(MATCH_KG, 0)} kg of this person's latest weight are matched to them; their first one is asked.")
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                     Text("Send to Health Connect", Modifier.weight(1f))
@@ -94,6 +98,7 @@ fun PersonEditor(initial: Person?, onSave: (Person) -> Unit, onDismiss: () -> Un
                     Person(
                         id = initial?.id ?: UUID.randomUUID().toString(), name = name.trim(), sex = sex,
                         birthDate = birth, heightCm = num(height), sendsToHealthConnect = hc, goal = goal,
+                        activity = activity, pace = initial?.pace ?: Pace.STEADY,
                     ),
                 )
             }) { Text("Save") }

@@ -35,6 +35,23 @@ class BackupCodecTest {
         assertEquals(backup.copy(readings = listOf(r1, r2)), decoded)
     }
 
+    @Test fun activityAndPaceSurviveARoundTrip() {
+        val b = backup.copy(people =
+            listOf(child.copy(activity = Activity.MODERATE, pace = Pace.GENTLE)))
+        val back = BackupCodec.decode(BackupCodec.encode(b)).getOrThrow().people.single()
+        assertEquals(Activity.MODERATE, back.activity)
+        assertEquals(Pace.GENTLE, back.pace)
+        assertTrue(BackupCodec.encode(b).contains("\"activity\": \"moderate\""))
+    }
+
+    @Test fun olderBackupsWithoutActivityReadAsUnsetAndSteady() {
+        val b = backup.copy(people = listOf(child))
+        val text = BackupCodec.encode(b).replace(Regex("\\s*\"activity\": [^,]*,"), "").replace(Regex("\\s*\"pace\": [^,]*,"), "")
+        val back = BackupCodec.decode(text).getOrThrow().people.single()
+        assertEquals(null, back.activity)
+        assertEquals(Pace.STEADY, back.pace)
+    }
+
     @Test fun olderBackupWithWeightRangeStillReads() {
         val old = BackupCodec.encode(backup).replace("\"height_cm\": 172.0,", "\"height_cm\": 172.0,\n      \"weight_range_kg\": [70.0, 110.0],")
         assertTrue(old.contains("weight_range_kg"), old)

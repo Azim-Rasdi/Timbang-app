@@ -11,7 +11,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * Versions: 1 = app 0.1.0 (and 0.1.1, which added musclePct without bumping the version),
  * 2 = musclePct, 3 = no weight range (people are matched on their latest weigh-in).
  */
-@Database(entities = [ReadingEntity::class, PersonEntity::class], version = 3, exportSchema = true)
+@Database(entities = [ReadingEntity::class, PersonEntity::class], version = 4, exportSchema = true)
 abstract class TimbangDatabase : RoomDatabase() {
     abstract fun dao(): TimbangDao
 
@@ -20,7 +20,7 @@ abstract class TimbangDatabase : RoomDatabase() {
 
         fun open(context: Context, name: String = NAME): TimbangDatabase =
             Room.databaseBuilder(context, TimbangDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
 
         /** 0.1.0 has no musclePct column and stored lean as weight − fat; 0.1.1 already has both changes. */
@@ -36,6 +36,14 @@ abstract class TimbangDatabase : RoomDatabase() {
                     "UPDATE `readings` SET `leanMassKg` = `leanMassKg` - `boneMassKg` " +
                         "WHERE `leanMassKg` IS NOT NULL AND `boneMassKg` IS NOT NULL",
                 )
+            }
+        }
+
+        /** Activity level and pace for the calorie card. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `people` ADD COLUMN `activity` TEXT")
+                db.execSQL("ALTER TABLE `people` ADD COLUMN `pace` TEXT")
             }
         }
 

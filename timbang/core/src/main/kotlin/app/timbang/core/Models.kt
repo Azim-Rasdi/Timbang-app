@@ -31,6 +31,9 @@ data class Person(
     val heightCm: Double?,
     val sendsToHealthConnect: Boolean,
     val goal: Goal?,
+    /** For the calorie card; null until chosen. */
+    val activity: Activity? = null,
+    val pace: Pace = Pace.STEADY,
 ) {
     fun ageOn(date: LocalDate): Int? = birthDate?.let { Period.between(it, date).years }
 }

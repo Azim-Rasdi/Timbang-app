@@ -53,6 +53,7 @@ object BackupCodec {
 
     private fun Person.toDto() = PersonDto(
         id, name, sex?.name?.lowercase(), birthDate?.toString(), heightCm, sendsToHealthConnect,
+        activity?.name?.lowercase(), pace.name.lowercase(),
         goal?.let { GoalDto(it.startDate.toString(), it.startKg, it.goalKg, it.goalDate.toString()) },
     )
 
@@ -61,6 +62,8 @@ object BackupCodec {
             id, name, sex?.let { Sex.valueOf(it.uppercase()) }, birthDate?.let(LocalDate::parse), heightCm,
             healthConnect,
             goal?.let { Goal(LocalDate.parse(it.startDate), it.startKg, it.goalKg, LocalDate.parse(it.goalDate)) },
+            activity = activity?.let { a -> Activity.entries.firstOrNull { it.name.equals(a, ignoreCase = true) } },
+            pace = pace?.let { p -> Pace.entries.firstOrNull { it.name.equals(p, ignoreCase = true) } } ?: Pace.STEADY,
         )
     }
 
@@ -105,6 +108,8 @@ private data class PersonDto(
     @SerialName("birth_date") val birthDate: String? = null,
     @SerialName("height_cm") val heightCm: Double? = null,
     @SerialName("health_connect") val healthConnect: Boolean = false,
+    val activity: String? = null,
+    val pace: String? = null,
     val goal: GoalDto? = null,
 )
 

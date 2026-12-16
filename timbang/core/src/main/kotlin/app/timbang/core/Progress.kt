@@ -29,22 +29,29 @@ object Progress {
     const val LEAN_HOLDING_KG = 0.5
 
     fun forecast(points: List<DayPoint>, goal: Goal, today: LocalDate): Forecast? {
-        val first = points.firstOrNull()?.date ?: return null
-        if (ChronoUnit.DAYS.between(first, today) < MIN_DAYS - 1) return null
         val avg = DashboardStats.avg7(points, today) ?: return null
         val losing = goal.goalKg < goal.startKg
         if (if (losing) avg <= goal.goalKg else avg >= goal.goalKg) return null
+        val perDay = (paceKgPerWeek(points, today) ?: return null) / 7
+        val need = goal.goalKg - avg
+        if (perDay == 0.0 || sign(perDay) != sign(need)) return Forecast(null, perDay * 7, false)
+        val days = ceil(need / perDay).toLong()
+        return if (days > HORIZON_DAYS) Forecast(null, perDay * 7, true) else Forecast(today.plusDays(days), perDay * 7, false)
+    }
 
+    /**
+     * kg per week the 7-day average moved over the last [PACE_DAYS] days (negative = losing).
+     * Null until there are [MIN_DAYS] days of weigh-ins and 7 days with an average.
+     */
+    fun paceKgPerWeek(points: List<DayPoint>, today: LocalDate): Double? {
+        val first = points.firstOrNull()?.date ?: return null
+        if (ChronoUnit.DAYS.between(first, today) < MIN_DAYS - 1) return null
         val series = (0 until PACE_DAYS).mapNotNull { back ->
             val d = today.minusDays(back.toLong())
             DashboardStats.avg7(points, d)?.let { -back.toDouble() to it }
         }
         if (series.size < 7) return null
-        val perDay = slope(series)
-        val need = goal.goalKg - avg
-        if (perDay == 0.0 || sign(perDay) != sign(need)) return Forecast(null, perDay * 7, false)
-        val days = ceil(need / perDay).toLong()
-        return if (days > HORIZON_DAYS) Forecast(null, perDay * 7, true) else Forecast(today.plusDays(days), perDay * 7, false)
+        return slope(series) * 7
     }
 
     fun milestones(goal: Goal, avgKg: Double): Milestones {

@@ -12,6 +12,7 @@ step on the scale, and Timbang:
 - shows a dashboard: 7-day average, weekly change, goal progress, trend chart, body composition, monthly table (light or dark, following the phone),
 - predicts when you'll reach your goal at the current pace, splits the goal into 10 milestones (with a small celebration at each), and says whether the month's loss was fat or lean,
 - can remind you each morning if you haven't weighed in yet,
+- suggests a daily calorie target from your BMR and activity level (Gentle, Steady or by-goal-date pace), with safety limits: never below your BMR or 1,500 kcal (men) / 1,200 kcal (women), never faster than 1% of body weight a week. It also shows the deficit your weight trend actually shows. An estimate, not medical advice,
 - backs everything up once a day to **one file**, `timbang-backup.json`, in a folder you choose (Google Drive works).
 
 No account, no server, no ads. The only thing it fetches from the internet is the public list of Timbang releases on GitHub, to say at the bottom of the screen when a newer version is out. It sends none of your data.
