@@ -1,5 +1,6 @@
 package app.timbang.ui
 
+import app.timbang.core.ManualEntry
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,7 +40,8 @@ fun HistoryScreen(state: UiState, vm: MainViewModel) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("History", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Teal, modifier = Modifier.weight(1f))
-            Button(onClick = { shareCsv(context, state.readings, names) }, enabled = state.readings.isNotEmpty()) {
+            AddWeightButton(state, vm)
+            TextButton(onClick = { shareCsv(context, state.readings, names) }, enabled = state.readings.isNotEmpty()) {
                 Text("Export CSV")
             }
         }
@@ -56,6 +57,7 @@ fun HistoryScreen(state: UiState, vm: MainViewModel) {
                                     r.composition.bodyFatPct?.let { "Fat ${kg(it)}%" },
                                     r.composition.leanMassKg?.let { "Lean ${kg(it)} kg" },
                                     r.composition.musclePct?.let { "Muscle ${kg(it)}%" },
+                                    if (ManualEntry.isManual(r.id)) "Manual" else null,
                                     hcLabel(r.hcStatus),
                                 ).joinToString(" · "),
                             )

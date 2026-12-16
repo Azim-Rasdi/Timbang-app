@@ -11,6 +11,11 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -101,8 +106,15 @@ private fun App(vm: MainViewModel) {
     Scaffold(
         bottomBar = {
             NavigationBar {
-                listOf("Dashboard" to "◉", "History" to "☰", "Settings" to "⚙").forEachIndexed { i, (label, icon) ->
-                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Text(icon) }, label = { Text(label) })
+                listOf(
+                    "Dashboard" to Icons.Filled.Home,
+                    "History" to Icons.AutoMirrored.Filled.List,
+                    "Settings" to Icons.Filled.Settings,
+                ).forEachIndexed { i, (label, icon) ->
+                    NavigationBarItem(
+                        selected = tab == i, onClick = { tab = i },
+                        icon = { Icon(icon, contentDescription = null) }, label = { Text(label) },
+                    )
                 }
             }
         },

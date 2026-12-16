@@ -24,7 +24,7 @@ import kotlin.math.abs
 fun BodyCard(points: List<DayPoint>, today: LocalDate, bodyChange: BodyChange?) {
     if (points.none { it.reading.composition.bodyFatPct != null }) return
     val rows = CompositionTrend.rows(points, today)
-    Section("Body composition") {
+    Section("Body composition", collapsible = true) {
         if (rows.isEmpty()) {
             Small("No barefoot weigh-in in the last 7 days. Step on the scale barefoot to measure body fat.")
             return@Section
@@ -45,7 +45,7 @@ fun BodyCard(points: List<DayPoint>, today: LocalDate, bodyChange: BodyChange?) 
         }
         cells(listOf("", "7-day avg", "1 week", "1 month"), bold = true)
         rows.forEach { r ->
-            HorizontalDivider(color = Color(0x11000000))
+            HorizontalDivider(color = Hairline)
             val digits = if (r.metric == Metric.VISCERAL) 0 else 1
             cells(
                 listOf(r.metric.label, kg(r.avg7, digits) + r.metric.unit, signed(r.weekChange), signed(r.monthChange)),
@@ -59,6 +59,7 @@ fun BodyCard(points: List<DayPoint>, today: LocalDate, bodyChange: BodyChange?) 
 }
 
 /** Green for a move in the good direction, orange for the other way, grey when tiny or neither. */
+@Composable
 private fun changeColor(m: Metric, change: Double?): Color {
     val better = m.higherIsBetter ?: return Muted
     if (change == null || abs(change) < 0.05) return Muted

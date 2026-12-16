@@ -5,6 +5,7 @@ import app.timbang.core.BodyComposition
 import app.timbang.core.Composition
 import app.timbang.core.HcImport
 import app.timbang.core.HcStatus
+import app.timbang.core.ManualEntry
 import app.timbang.core.Person
 import app.timbang.core.Reading
 import app.timbang.core.WeighIn
@@ -33,6 +34,16 @@ class Repository(
         val offset = zone.rules.getOffset(Instant.ofEpochMilli(w.receivedAtMillis)).totalSeconds
         val base = Reading(UUID.randomUUID().toString(), w.receivedAtMillis, offset, null, w.weightKg, w.impedance,
             BodyComposition.compute(w.weightKg, null, null, null, null), HcStatus.NOT_SENT)
+        val r = forPerson(base, person)
+        dao.upsertReading(ReadingEntity.from(r))
+        return r
+    }
+
+    /** A weight typed in by hand: no impedance, so only the BMI is worked out. */
+    suspend fun saveManual(person: Person?, timeMillis: Long, weightKg: Double): Reading {
+        val offset = zone.rules.getOffset(Instant.ofEpochMilli(timeMillis)).totalSeconds
+        val base = Reading(ManualEntry.newId(), timeMillis, offset, null, weightKg, null,
+            BodyComposition.compute(weightKg, null, null, null, null), HcStatus.NOT_SENT)
         val r = forPerson(base, person)
         dao.upsertReading(ReadingEntity.from(r))
         return r

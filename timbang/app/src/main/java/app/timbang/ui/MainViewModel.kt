@@ -223,6 +223,15 @@ class MainViewModel(
         afterChange()
     }
 
+    /** "+ Add weight": a weight typed in by hand for [personId] at [timeMillis]. */
+    fun addManual(personId: String?, timeMillis: Long, weightKg: Double) {
+        viewModelScope.launch(work) {
+            val person = personId?.let { id -> repo.people().first().firstOrNull { it.id == id } }
+            saving.withLock { repo.saveManual(person, timeMillis, weightKg) }
+            afterChange()
+        }
+    }
+
     /** "Not you? Change", from the weigh card or History. */
     fun changePerson(readingId: String, personId: String?) {
         viewModelScope.launch(work) {

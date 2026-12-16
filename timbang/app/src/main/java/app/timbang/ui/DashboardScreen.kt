@@ -1,5 +1,18 @@
 package app.timbang.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.timbang.core.ManualEntry
+import app.timbang.core.PersonAssigner
+import java.time.LocalDateTime
+import java.time.ZoneId
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.LaunchedEffect
@@ -56,14 +69,23 @@ fun DashboardScreen(state: UiState, today: LocalDate, vm: MainViewModel) {
     ) {
         Header(state, today, vm)
         WeighCard(state.session, state.people, vm::choosePerson, vm::changePerson)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Section("7-day average", Modifier.weight(1f)) {
-                Big("${kg(d.headline.avg7)} kg")
-                Small("Latest ${kg(d.headline.latestKg)} kg")
-            }
-            Section("Weekly rate", Modifier.weight(1f)) {
-                Big("${signed(d.headline.weeklyRate)} kg", color = rateColor(d.headline.weeklyRate))
-                Small("vs 7-day avg a week ago")
+        AddWeightButton(state, vm)
+        Section("This week") {
+            Row(Modifier.height(IntrinsicSize.Min)) {
+                Column(Modifier.weight(1f)) {
+                    Small("7-day average")
+                    Stat("${kg(d.headline.avg7)} kg")
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ChangePill(d.headline.weeklyRate)
+                        Small("in a week")
+                    }
+                }
+                VerticalDivider(Modifier.padding(horizontal = 12.dp), color = Hairline)
+                Column(Modifier.weight(1f)) {
+                    Small("Latest")
+                    Stat("${kg(d.headline.latestKg)} kg")
+                    Small(d.latest?.let { dateTime(it.timeMillis) + if (ManualEntry.isManual(it.id)) " · manual" else "" } ?: "–")
+                }
             }
         }
         GoalCard(state)
@@ -110,7 +132,10 @@ private fun GoalCard(state: UiState) {
             color = if (behind) Orange else Good, fontWeight = FontWeight.SemiBold,
         )
         Spacer(Modifier.height(8.dp))
-        LinearProgressIndicator(progress = { s.pctDone.toFloat() }, modifier = Modifier.fillMaxWidth(), color = Teal)
+        LinearProgressIndicator(
+            progress = { s.pctDone.toFloat() }, modifier = Modifier.fillMaxWidth().height(8.dp),
+            color = Teal, trackColor = Mint, drawStopIndicator = {},
+        )
         Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
             Small("${kg(goal.startKg)} kg · ${shortDate(goal.startDate)}")
             Spacer(Modifier.weight(1f))
@@ -119,15 +144,20 @@ private fun GoalCard(state: UiState) {
             Small("${kg(goal.goalKg, 0)} kg")
         }
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Column { Small("To go"); Big("${kg(s.toGoKg)} kg") }
+            Column { Small("To go"); Stat("${kg(s.toGoKg)} kg") }
             Column {
                 Small("Needed from now")
-                Big(s.neededKgPerWeek?.let { "${kg(it, 2)} kg/week" } ?: "Goal date passed")
+                Stat(s.neededKgPerWeek?.let { "${kg(it, 2)} kg/week" } ?: "Goal date passed")
             }
         }
         val d = state.dashboard
-        if (s.pctDone < 1.0) Text(forecastText(d.forecast, goal.goalKg), Modifier.padding(top = 10.dp), fontWeight = FontWeight.Medium)
-        d.milestones?.let { Text(milestoneText(it), Modifier.padding(top = 4.dp), fontSize = 13.sp, color = Teal) }
+        d.milestones?.let {
+            MilestoneBar(it, Modifier.padding(top = 14.dp))
+            Small(milestoneText(it))
+        }
+        if (s.pctDone < 1.0) MintPanel(Modifier.padding(top = 12.dp)) {
+            Text(forecastText(d.forecast, goal.goalKg), fontWeight = FontWeight.Medium, color = Teal)
+        }
     }
     MilestoneCelebration(state.dashboard.person?.id, state.dashboard.milestones)
 }
@@ -182,8 +212,37 @@ fun Big(text: String, color: androidx.compose.ui.graphics.Color = androidx.compo
 @Composable
 fun Small(text: String) = Text(text, fontSize = 12.sp, color = Muted)
 
-private fun rateColor(rate: Double?) = when {
-    rate == null -> androidx.compose.ui.graphics.Color.Unspecified
-    rate <= 0 -> Good
-    else -> Orange
+/** A headline number: big, bold, digits lined up. */
+@Composable
+fun Stat(text: String, color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified) =
+    Text(text, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = color)
+
+/** Ten blocks that fill in as the 7-day average passes each milestone. */
+@Composable
+fun MilestoneBar(m: Milestones, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        repeat(m.total) { i ->
+            Box(
+                Modifier.weight(1f).height(10.dp)
+                    .background(if (i < m.done) Teal else Mint, RoundedCornerShape(3.dp))
+                    .semantics { contentDescription = if (i < m.done) "Milestone ${i + 1} done" else "Milestone ${i + 1} to go" },
+            )
+        }
+    }
+}
+
+/** "+ Add weight": type in a weight taken without the scale. */
+@Composable
+fun AddWeightButton(state: UiState, vm: MainViewModel, modifier: Modifier = Modifier) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    OutlinedButton(onClick = { open = true }, modifier, border = BorderStroke(1.dp, Hairline)) { Text("+ Add weight") }
+    if (open) {
+        AddWeightDialog(
+            people = state.people, personId = state.selectedPersonId,
+            lastKg = PersonAssigner.latestWeights(state.readings),
+            now = LocalDateTime.now(), zone = ZoneId.systemDefault(),
+            onSave = { p, t, kg -> vm.addManual(p, t, kg); open = false },
+            onDismiss = { open = false },
+        )
+    }
 }

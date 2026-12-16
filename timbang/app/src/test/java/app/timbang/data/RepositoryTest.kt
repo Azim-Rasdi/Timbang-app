@@ -50,6 +50,23 @@ class RepositoryTest {
 
     @After fun tearDown() { db.close(); dir.deleteRecursively() }
 
+    @Test fun saveManualStoresAWeightWithoutComposition() = runBlocking {
+        repo.upsertPerson(me); repo.upsertPerson(kid)
+        val at = LocalDateTime.of(2027, 2, 10, 21, 30).atZone(zone).toInstant().toEpochMilli()
+        val mine = repo.saveManual(me, at, 88.5)
+        assertEquals(true, app.timbang.core.ManualEntry.isManual(mine.id))
+        assertEquals(at, mine.timeMillis)
+        assertEquals(8 * 3600, mine.zoneOffsetSeconds)
+        assertEquals("me", mine.personId)
+        assertEquals(88.5, mine.weightKg, 0.0)
+        assertNull(mine.impedance)
+        assertNull(mine.composition.bodyFatPct)
+        assertEquals(BodyComposition.compute(88.5, null, 175.0, 37, Sex.MALE).bmi, mine.composition.bmi)
+        assertEquals(HcStatus.PENDING, mine.hcStatus)
+        assertEquals(HcStatus.NOT_SENT, repo.saveManual(kid, at, 30.0).hcStatus)
+        assertEquals(2, repo.readings().first().size)
+    }
+
     @Test fun saveWeighInComputesComposition() = runBlocking {
         repo.upsertPerson(me)
         val r = repo.saveWeighIn(weighIn, me)

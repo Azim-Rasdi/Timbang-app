@@ -89,25 +89,26 @@ fun SeriesChart(
         Column(Modifier.height(180.dp), verticalArrangement = Arrangement.SpaceBetween) {
             listOf(hi, (hi + lo) / 2, lo).forEach { Text(kg(it, labelDigits), fontSize = 10.sp, color = Muted) }
         }
+        val teal = Teal; val orange = Orange; val grid = Hairline
         Box(Modifier.weight(1f).height(180.dp).padding(start = 6.dp)) {
             Canvas(Modifier.fillMaxWidth().height(180.dp)) {
                 fun x(d: LocalDate) = size.width * ChronoUnit.DAYS.between(from, d) / days
                 fun y(v: Double) = (size.height * (hi - v) / (hi - lo)).toFloat()
                 listOf(hi, (hi + lo) / 2, lo).forEach {
-                    drawLine(Color(0x14000000), Offset(0f, y(it)), Offset(size.width, y(it)), 1f)
+                    drawLine(grid, Offset(0f, y(it)), Offset(size.width, y(it)), 1f)
                 }
                 if (dashed.size == 2) {
                     drawLine(
-                        Orange, Offset(x(dashed[0].first), y(dashed[0].second)), Offset(x(dashed[1].first), y(dashed[1].second)),
+                        orange, Offset(x(dashed[0].first), y(dashed[0].second)), Offset(x(dashed[1].first), y(dashed[1].second)),
                         strokeWidth = 3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)),
                     )
                 }
-                dots.forEach { (d, v) -> drawCircle(Teal.copy(alpha = 0.35f), 5f, Offset(x(d), y(v))) }
+                dots.forEach { (d, v) -> drawCircle(teal.copy(alpha = 0.35f), 5f, Offset(x(d), y(v))) }
                 if (line.size > 1) {
                     val p = Path().apply {
                         line.forEachIndexed { i, (d, v) -> if (i == 0) moveTo(x(d), y(v)) else lineTo(x(d), y(v)) }
                     }
-                    drawPath(p, Teal, style = Stroke(width = 5f))
+                    drawPath(p, teal, style = Stroke(width = 5f))
                 }
             }
         }

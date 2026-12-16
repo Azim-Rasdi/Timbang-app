@@ -94,6 +94,17 @@ class MainViewModelTest {
         withTimeout(5_000) { scale.subscriptionCount.first { it > 0 } }
     }
 
+    @Test fun manualWeightIsSavedSyncedAndBackedUp(): Unit = runBlocking {
+        val vm = viewModel()
+        vm.addManual("kid", 1_800_000_000_000L, 35.2)
+        val r = newReadings().single()
+        assertEquals("kid", r.personId)
+        assertEquals(35.2, r.weightKg, 0.0)
+        assertEquals(1_800_000_000_000L, r.timeMillis)
+        assertTrue(app.timbang.core.ManualEntry.isManual(r.id))
+        withTimeout(5_000) { while (backups.get() == 0 || syncs.get() == 0) kotlinx.coroutines.delay(20) }
+    }
+
     @Test fun stableReadingSavesAndSyncs(): Unit = runBlocking {
         val vm = viewModel()
         startListening(vm)

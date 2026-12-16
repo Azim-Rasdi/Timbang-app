@@ -20,7 +20,7 @@ import java.util.Locale
 
 @Composable
 fun MonthlyTable(rows: List<MonthRow>, goalStart: LocalDate?) {
-    Section("Monthly") {
+    Section("Monthly", collapsible = true, startOpen = false) {
         if (rows.isEmpty()) {
             Text("Monthly rows appear after the first reading.", color = Muted, fontSize = 13.sp)
             return@Section
@@ -42,7 +42,7 @@ fun MonthlyTable(rows: List<MonthRow>, goalStart: LocalDate?) {
         }
         cells(listOf("Month", "Avg kg", "Change"), bold = true)
         rows.forEach { r ->
-            HorizontalDivider(color = Color(0x11000000))
+            HorizontalDivider(color = Hairline)
             val name = r.month.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) +
                 if (r.month.year != YearMonth.now().year) " " + (r.month.year % 100).toString().padStart(2, '0') else ""
             val label = when {

@@ -45,7 +45,7 @@ fun WeighCard(
     var picking by remember { mutableStateOf(false) }
     val last = session.last
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Teal).padding(20.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Hero).padding(20.dp),
     ) {
         val status = when {
             session.error != null -> "⚠ ${session.error}"
@@ -67,7 +67,7 @@ fun WeighCard(
             Spacer(Modifier.padding(top = 6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 people.forEach { p ->
-                    Button(onClick = { onChoose(p.id) }, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Teal)) {
+                    Button(onClick = { onChoose(p.id) }, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Hero)) {
                         Text(p.name)
                     }
                 }
