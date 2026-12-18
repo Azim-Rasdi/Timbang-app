@@ -16,6 +16,8 @@ data class Backup(
     val scaleAddress: String?,
     val people: List<Person>,
     val readings: List<Reading>,
+    /** The owner's steps and workouts from Health Connect, one row per day. Older files have none. */
+    val activity: List<ActivityDay> = emptyList(),
 ) {
     companion object {
         const val APP = "Timbang"
@@ -42,13 +44,19 @@ object BackupCodec {
         return (existing + incoming.filter { it.id !in ids }.distinctBy { it.id }).sortedBy { it.timeMillis }
     }
 
+    /** One row per day: the [incoming] (backup) row wins over the [existing] one for the same date. Oldest first. */
+    fun mergeActivity(existing: List<ActivityDay>, incoming: List<ActivityDay>): List<ActivityDay> =
+        (existing.associateBy { it.date } + incoming.associateBy { it.date }).values.sortedBy { it.date }
+
     private fun Backup.toDto() = BackupDto(
         app, version, backupTime, ScaleDto(scaleAddress),
         people.map { it.toDto() }, readings.sortedBy { it.timeMillis }.map { it.toDto() },
+        activity.sortedBy { it.date }.map { ActivityDto(it.date.toString(), it.steps, it.exerciseMin, it.activeKcal, it.workouts) },
     )
 
     private fun BackupDto.toBackup() = Backup(
         app, version, backupTime ?: "", scale?.address, people.map { it.toPerson() }, readings.map { it.toReading() },
+        activity.map { ActivityDay(LocalDate.parse(it.date), it.steps, it.exerciseMin, it.activeKcal, it.workouts) },
     )
 
     private fun Person.toDto() = PersonDto(
@@ -95,6 +103,16 @@ private data class BackupDto(
     val scale: ScaleDto? = null,
     val people: List<PersonDto> = emptyList(),
     val readings: List<ReadingDto> = emptyList(),
+    val activity: List<ActivityDto> = emptyList(),
+)
+
+@Serializable
+private data class ActivityDto(
+    val date: String,
+    val steps: Long = 0,
+    @SerialName("exercise_min") val exerciseMin: Int = 0,
+    @SerialName("active_kcal") val activeKcal: Double? = null,
+    val workouts: List<String> = emptyList(),
 )
 
 @Serializable

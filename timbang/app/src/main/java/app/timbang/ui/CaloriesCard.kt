@@ -57,7 +57,7 @@ fun ActivityChoices(selected: Activity?, onPick: (Activity) -> Unit) {
  * Changes go through [onSave] (activity and pace are kept on the person, so they are in the backup).
  */
 @Composable
-fun CaloriesCard(person: Person, plan: CaloriePlan?, hasGoal: Boolean, onSave: (Person) -> Unit) {
+fun CaloriesCard(person: Person, plan: CaloriePlan?, hasGoal: Boolean, stepsSuggest: Activity? = null, onSave: (Person) -> Unit) {
     if (plan == null) return
     var picking by rememberSaveable { mutableStateOf(false) }
     Section("Calories") {
@@ -71,7 +71,7 @@ fun CaloriesCard(person: Person, plan: CaloriePlan?, hasGoal: Boolean, onSave: (
             CaloriePlan.NeedsDetails -> Small(
                 "Add ${person.name}'s height, birth date and sex in Settings › People, or weigh in barefoot, to get a calorie target.",
             )
-            is CaloriePlan.Ready -> Ready(person, plan, hasGoal, onPick = { onSave(person.copy(pace = it)) }, onChangeActivity = { picking = true })
+            is CaloriePlan.Ready -> Ready(person, plan, hasGoal, stepsSuggest, onPick = { onSave(person.copy(pace = it)) }, onChangeActivity = { picking = true })
         }
         Small("Estimate only, not medical advice. Check with a doctor if pregnant, diabetic or on medication.")
     }
@@ -90,7 +90,7 @@ fun CaloriesCard(person: Person, plan: CaloriePlan?, hasGoal: Boolean, onSave: (
 }
 
 @Composable
-private fun Ready(person: Person, plan: CaloriePlan.Ready, hasGoal: Boolean, onPick: (Pace) -> Unit, onChangeActivity: () -> Unit) {
+private fun Ready(person: Person, plan: CaloriePlan.Ready, hasGoal: Boolean, stepsSuggest: Activity?, onPick: (Pace) -> Unit, onChangeActivity: () -> Unit) {
     val t = plan.target
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Pace.entries.filter { it != Pace.GOAL || hasGoal }.forEach { p ->
@@ -112,7 +112,8 @@ private fun Ready(person: Person, plan: CaloriePlan.Ready, hasGoal: Boolean, onP
     val from = if (plan.method == Calories.Method.LEAN_MASS) "lean mass" else "height, age and sex"
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
         Small(
-            "Daily burn ≈ ${kcal(t.tdee)} kcal: BMR ${kcal(t.bmr)} (from $from) × ${person.activity?.label}",
+            "Daily burn ≈ ${kcal(t.tdee)} kcal: BMR ${kcal(t.bmr)} (from $from) × ${person.activity?.label}" +
+                (if (stepsSuggest != null && stepsSuggest != person.activity) " (steps suggest ${stepsSuggest.label})" else ""),
             Modifier.weight(1f),
         )
         TextButton(onClick = onChangeActivity) { Text("Change") }

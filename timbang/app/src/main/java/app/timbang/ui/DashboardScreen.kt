@@ -1,5 +1,12 @@
 package app.timbang.ui
 
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import app.timbang.core.ActivitySummary
+import app.timbang.core.ActivityStats
+import androidx.health.connect.client.PermissionController
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -92,10 +100,15 @@ fun DashboardScreen(state: UiState, today: LocalDate, vm: MainViewModel) {
         }
         GoalCard(state)
         d.person?.let { p ->
+            // Steps and workouts are only read for the owner (the person whose weigh-ins go to Health Connect).
+            val activity = if (p.sendsToHealthConnect) rememberActivity(today) else null
             // Calorie targets are for losing (or keeping) weight, not for gaining.
             val g = p.goal
             if (g == null || g.goalKg < g.startKg) {
-                CaloriesCard(p, CaloriePlan.of(p, d.points, today, d.goal?.neededKgPerWeek), p.goal != null, vm::savePerson)
+                CaloriesCard(p, CaloriePlan.of(p, d.points, today, d.goal?.neededKgPerWeek), p.goal != null, activity?.summary?.suggestion, vm::savePerson)
+            }
+            activity?.let { a ->
+                ActivityCard(a.summary, a.canRead, p.activity, onConnect = a.connect, onUse = { vm.savePerson(p.copy(activity = it)) })
             }
         }
         TrendChart(d.points, d.person?.goal, today)
@@ -276,4 +289,25 @@ fun AddWeightButton(state: UiState, vm: MainViewModel, modifier: Modifier = Modi
             onDismiss = { open = false },
         )
     }
+}
+
+/** What the Activity card needs: the summary, whether access is given, and how to ask for it. */
+private class ActivityState(val summary: ActivitySummary?, val canRead: Boolean, val connect: () -> Unit)
+
+/** Reads Health Connect when the dashboard opens (and after access is given), then follows the stored days. */
+@Composable
+private fun rememberActivity(today: LocalDate): ActivityState? {
+    val context = LocalContext.current
+    val reader = remember { Graph.activity(context) }
+    if (!reader.isAvailable()) return null
+    var canRead by remember { mutableStateOf(false) }
+    var asked by remember { mutableIntStateOf(0) }
+    val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { asked++ }
+    LaunchedEffect(asked) {
+        canRead = withContext(Dispatchers.IO) { runCatching { reader.canRead() }.getOrDefault(false) }
+        if (canRead) withContext(Dispatchers.IO) { runCatching { reader.sync(today) } }
+    }
+    val days by remember { Graph.repo(context).activityFlow() }.collectAsState(initial = emptyList())
+    val summary = remember(days, today) { ActivityStats.summary(days, today) }
+    return ActivityState(if (canRead) summary else null, canRead) { launcher.launch(reader.permissions) }
 }

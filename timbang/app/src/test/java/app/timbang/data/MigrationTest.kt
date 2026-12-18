@@ -63,6 +63,10 @@ class MigrationTest {
             // And new people save in the new layout (no weight range).
             dao.upsertPerson(PersonEntity.from(p.copy(id = "p2", name = "Child")))
             assertEquals(2, dao.people().first().size)
+            // Version 5 adds a table of the owner's daily steps and workouts.
+            val day = ActivityEntity("2027-01-02", 8200, 32, 310.5, "Run 32 min")
+            dao.upsertActivity(listOf(day))
+            assertEquals(listOf(day), dao.allActivity())
         } finally {
             db.close()
         }

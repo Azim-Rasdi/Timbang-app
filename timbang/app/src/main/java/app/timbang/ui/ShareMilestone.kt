@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.core.graphics.createBitmap
 import app.timbang.core.Goal
 import app.timbang.core.Milestones
 import app.timbang.core.ShareCard
@@ -61,7 +62,7 @@ object ShareImage {
     private const val HAIR = 0xFFE4E2DB.toInt()
 
     fun render(card: ShareCard): Bitmap {
-        val b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
+        val b = createBitmap(W, H)
         val c = Canvas(b)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         c.drawColor(PAPER)

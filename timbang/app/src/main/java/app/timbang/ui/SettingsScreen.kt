@@ -1,5 +1,6 @@
 package app.timbang.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import java.util.Locale
 import java.time.format.DateTimeFormatter
 import java.time.LocalTime
@@ -72,6 +73,10 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
         hcRefresh++
         vm.syncNow()
     }
+    val activityReader = remember { Graph.activity(context) }
+    var activityRefresh by remember { mutableIntStateOf(0) }
+    val activityGranted by produceState<Boolean?>(null, activityRefresh) { value = runCatching { activityReader.canRead() }.getOrDefault(false) }
+    val activityLauncher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { activityRefresh++ }
     var importing by remember { mutableStateOf(false) }
     val importLauncher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) {
         importing = true
@@ -166,6 +171,18 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
                     Text(if (importing) "Importing…" else "Import from Health Connect")
                 }
                 Small("Brings in weigh-ins other apps saved there, as yours. Ones already in Timbang are skipped.")
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Steps & workouts")
+                        Small(
+                            if (activityGranted == true) "Read ✓ — shown on the Activity card and kept in the backup. Read-only."
+                            else "Read-only, for the owner. Shows steps and workouts and suggests an activity level.",
+                        )
+                    }
+                    if (activityGranted != true) {
+                        TextButton(onClick = { activityLauncher.launch(activityReader.permissions) }) { Text("Allow") }
+                    }
+                }
             }
         }
 

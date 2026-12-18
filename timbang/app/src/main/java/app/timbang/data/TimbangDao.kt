@@ -64,4 +64,13 @@ interface TimbangDao {
         deleteAllPeople()
         people.forEach { upsertPerson(it) }
     }
+
+    @Query("SELECT * FROM activity_days ORDER BY date")
+    suspend fun allActivity(): List<ActivityEntity>
+
+    @Query("SELECT * FROM activity_days ORDER BY date")
+    fun activity(): Flow<List<ActivityEntity>>
+
+    @Upsert
+    suspend fun upsertActivity(days: List<ActivityEntity>)
 }
