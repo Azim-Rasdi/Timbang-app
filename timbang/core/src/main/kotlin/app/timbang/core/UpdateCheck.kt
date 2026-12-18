@@ -9,7 +9,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /** Reads the GitHub releases list and says whether a newer Timbang is out. */
 object UpdateCheck {
-    const val RELEASES_URL = "https://api.github.com/repos/azim-rasdi/mong-azim/releases?per_page=30"
+    const val RELEASES_URL = "https://api.github.com/repos/Azim-Rasdi/Timbang-app/releases?per_page=30"
     const val TAG_PREFIX = "timbang-v"
 
     data class Update(val version: String, val url: String)

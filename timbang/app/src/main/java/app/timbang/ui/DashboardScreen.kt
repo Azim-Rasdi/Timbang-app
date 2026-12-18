@@ -2,6 +2,7 @@ package app.timbang.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedButton
@@ -159,30 +160,52 @@ private fun GoalCard(state: UiState) {
             }
         }
         val d = state.dashboard
+        var sharing by remember { mutableStateOf(false) }
         d.milestones?.let {
             MilestoneBar(it, Modifier.padding(top = 14.dp))
             Small(milestoneText(it))
+            if (it.done >= 1 && d.headline.avg7 != null) {
+                TextButton(onClick = { sharing = true }, contentPadding = PaddingValues(0.dp)) { Text("Share progress") }
+            }
         }
+        if (sharing) MilestoneShare(state) { sharing = false }
         if (s.pctDone < 1.0) MintPanel(Modifier.padding(top = 12.dp)) {
             Text(forecastText(d.forecast, goal.goalKg), fontWeight = FontWeight.Medium, color = Teal)
         }
     }
-    MilestoneCelebration(state.dashboard.person?.id, state.dashboard.milestones)
+    MilestoneCelebration(state)
+}
+
+/** The share preview for the current milestone; it opens the share sheet when the person taps Share. */
+@Composable
+private fun MilestoneShare(state: UiState, onClose: () -> Unit) {
+    val d = state.dashboard
+    val goal = d.person?.goal
+    val avg = d.headline.avg7
+    val m = d.milestones
+    if (goal == null || avg == null || m == null) return onClose()
+    val context = LocalContext.current
+    ShareDialog(goal, avg, m, LocalDate.now(), phoneShareLang(), onShare = { shareMilestone(context, it); onClose() }, onDismiss = onClose)
 }
 
 /** A one-time "well done" when the 7-day average passes a new milestone. */
 @Composable
-private fun MilestoneCelebration(personId: String?, m: Milestones?) {
+private fun MilestoneCelebration(state: UiState) {
+    val personId = state.dashboard.person?.id
+    val m = state.dashboard.milestones
     if (personId == null || m == null) return
     val context = LocalContext.current
     var show by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(personId, m.done) {
         if (Graph.repo(context).settings.newMilestone(personId, m.done)) show = m.done
     }
+    var sharing by remember { mutableStateOf(false) }
+    if (sharing) MilestoneShare(state) { sharing = false }
     val done = show ?: return
     AlertDialog(
         onDismissRequest = { show = null },
         confirmButton = { TextButton(onClick = { show = null }) { Text("Nice!") } },
+        dismissButton = { TextButton(onClick = { show = null; sharing = true }) { Text("Share") } },
         title = { Text("🎉 Milestone $done of ${m.total}") },
         text = {
             Text(

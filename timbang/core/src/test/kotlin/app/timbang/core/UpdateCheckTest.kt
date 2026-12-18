@@ -12,6 +12,10 @@ class UpdateCheckTest {
          "assets":[${if (apk) """{"name":"timbang-$tag.apk","browser_download_url":"https://dl/$tag.apk"}""" else ""}]}
     """
 
+    @Test fun checksTheRenamedRepository() {
+        assertEquals("https://api.github.com/repos/Azim-Rasdi/Timbang-app/releases?per_page=30", UpdateCheck.RELEASES_URL)
+    }
+
     @Test fun newerTimbangReleaseIsOffered() {
         val json = "[${release("timbang-v0.1.5")},${release("timbang-v0.1.4")}]"
         val u = UpdateCheck.newer(json, "0.1.4")!!
