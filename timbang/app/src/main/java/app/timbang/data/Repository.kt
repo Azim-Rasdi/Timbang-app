@@ -1,5 +1,6 @@
 package app.timbang.data
 
+import app.timbang.core.ActivityDay
 import app.timbang.core.Backup
 import app.timbang.core.BodyComposition
 import app.timbang.core.Composition
@@ -71,6 +72,14 @@ class Repository(
         return new.size
     }
 
+    /** The owner's daily movement, oldest first. */
+    suspend fun activity(): List<ActivityDay> = dao.allActivity().map { it.toDay() }
+
+    fun activityFlow(): Flow<List<ActivityDay>> = dao.activity().map { rows -> rows.map { it.toDay() } }
+
+    /** Adds or replaces these days (a fresh count from Health Connect replaces the older one). */
+    suspend fun saveActivity(days: List<ActivityDay>) = dao.upsertActivity(days.map(ActivityEntity::from))
+
     suspend fun upsertPerson(p: Person) = dao.upsertPerson(PersonEntity.from(p))
 
     suspend fun snapshot(): Backup {
@@ -80,6 +89,7 @@ class Repository(
             scaleAddress = settings.scaleAddress.first(),
             people = dao.allPeople().map { it.toPerson() },
             readings = dao.allReadings().map { it.toReading() },
+            activity = activity(),
         )
     }
 
@@ -93,6 +103,7 @@ class Repository(
         val people = b.people.associateBy { it.id }
         val readings = b.readings.map { r -> r.copy(composition = compositionFor(r, r.personId?.let(people::get))) }
         dao.insertReadingsIfAbsent(readings.map(ReadingEntity::from))
+        if (b.activity.isNotEmpty()) dao.upsertActivity(b.activity.map(ActivityEntity::from))
         if (b.scaleAddress != null) settings.setScaleAddress(b.scaleAddress)
     }
 

@@ -68,6 +68,7 @@ with health_connect = true) using the definitions in the DAILY CHECK-IN:
 - tiles: latest weight, 7-day average, weekly rate, % of goal done, kg to go;
 - chart: morning weights as dots, the 7-day average as a line, the goal path as a dashed line;
 - chart: body fat %, lean mass and muscle % over time;
+- chart: daily steps as bars, if the file has activity[];
 - table: month, average weight, change vs the previous month.
 Write the backup_time on it and say it is a snapshot: I'll ask "refresh the dashboard" for a
 new one. Keep it private, it holds names and weights. If you can't make one, say so in one
@@ -95,6 +96,9 @@ FILE FORMAT
   fat minus bone), bone_mass_kg, body_water_pct, visceral_fat, bmr_kcal, muscle_pct,
   health_connect. Body composition fields are null for weigh-ins without impedance (shoes on).
   A reading whose id starts with "manual-" was typed in by hand (weight only).
+- activity[] (only for me, may be missing): date, steps, exercise_min, active_kcal (the watch or
+  phone's estimate, may be null), workouts (labels like "Run 32 min"). A day under 500 steps
+  means the phone wasn't carried: leave it out of step averages.
 - Ignore fields you don't recognise.
 
 CHECKS FIRST
@@ -119,7 +123,10 @@ ANSWER, SHORT
    visceral fat. Say whether lean mass is holding (dropped by less than 0.5 kg) while the weight
    falls.
 4. This month vs last month: average weight, days weighed.
-5. One practical suggestion for today, based only on the data.
+5. Activity, if activity[] covers the last 2 weeks: average steps for the last 7 days vs the 7
+   before, exercise minutes this week, and whether the weeks with more movement had a faster
+   weekly rate. Skip this point if there is no activity[].
+6. One practical suggestion for today, based only on the data.
 Keep it under 200 words. Round weights to 0.1 kg. Body composition from a bathroom scale is an
 estimate: comment on trends over weeks, not single-day changes. Not medical advice.
 ```

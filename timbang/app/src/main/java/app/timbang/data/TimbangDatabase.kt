@@ -9,9 +9,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * Versions: 1 = app 0.1.0 (and 0.1.1, which added musclePct without bumping the version),
- * 2 = musclePct, 3 = no weight range (people are matched on their latest weigh-in).
+ * 2 = musclePct, 3 = no weight range (people are matched on their latest weigh-in),
+ * 4 = activity level and pace, 5 = daily steps and workouts.
  */
-@Database(entities = [ReadingEntity::class, PersonEntity::class], version = 4, exportSchema = true)
+@Database(entities = [ReadingEntity::class, PersonEntity::class, ActivityEntity::class], version = 5, exportSchema = true)
 abstract class TimbangDatabase : RoomDatabase() {
     abstract fun dao(): TimbangDao
 
@@ -20,7 +21,7 @@ abstract class TimbangDatabase : RoomDatabase() {
 
         fun open(context: Context, name: String = NAME): TimbangDatabase =
             Room.databaseBuilder(context, TimbangDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
 
         /** 0.1.0 has no musclePct column and stored lean as weight − fat; 0.1.1 already has both changes. */
@@ -44,6 +45,16 @@ abstract class TimbangDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `people` ADD COLUMN `activity` TEXT")
                 db.execSQL("ALTER TABLE `people` ADD COLUMN `pace` TEXT")
+            }
+        }
+
+        /** The owner's daily steps and workouts, read from Health Connect. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `activity_days` (`date` TEXT NOT NULL, `steps` INTEGER NOT NULL, " +
+                        "`exerciseMin` INTEGER NOT NULL, `activeKcal` REAL, `workouts` TEXT NOT NULL, PRIMARY KEY(`date`))",
+                )
             }
         }
 

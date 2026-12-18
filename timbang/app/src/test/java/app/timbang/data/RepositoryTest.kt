@@ -181,4 +181,19 @@ class RepositoryTest {
         assertEquals(30.0, r.composition.bodyFatPct!!, 1e-9)
         assertEquals(HcStatus.IMPORTED, r.hcStatus)
     }
+
+    @Test fun activityIsSavedBackedUpAndRestoredByDate() = runBlocking {
+        val d1 = app.timbang.core.ActivityDay(java.time.LocalDate.of(2027, 1, 1), 4100, 0, null, emptyList())
+        val d2 = app.timbang.core.ActivityDay(java.time.LocalDate.of(2027, 1, 2), 8200, 32, 310.5, listOf("Run 32 min", "Walk 20 min"))
+        repo.saveActivity(listOf(d2, d1))
+        assertEquals(listOf(d1, d2), repo.activity())
+        assertEquals(listOf(d1, d2), repo.snapshot().activity)
+        // A newer count for the same day replaces the old one.
+        repo.saveActivity(listOf(d2.copy(steps = 9000)))
+        assertEquals(9000L, repo.activity().last().steps)
+        // Restoring adds the backup's days and keeps the rest.
+        val d3 = d1.copy(date = java.time.LocalDate.of(2026, 12, 31))
+        repo.restore(Backup(backupTime = "x", scaleAddress = null, people = emptyList(), readings = emptyList(), activity = listOf(d3)))
+        assertEquals(listOf(d3.date, d1.date, d2.date), repo.activity().map { it.date })
+    }
 }

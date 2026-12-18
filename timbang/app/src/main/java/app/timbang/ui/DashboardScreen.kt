@@ -1,7 +1,15 @@
 package app.timbang.ui
 
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import app.timbang.core.ActivitySummary
+import app.timbang.core.ActivityStats
+import androidx.health.connect.client.PermissionController
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedButton
@@ -39,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -91,10 +100,15 @@ fun DashboardScreen(state: UiState, today: LocalDate, vm: MainViewModel) {
         }
         GoalCard(state)
         d.person?.let { p ->
+            // Steps and workouts are only read for the owner (the person whose weigh-ins go to Health Connect).
+            val activity = if (p.sendsToHealthConnect) rememberActivity(today) else null
             // Calorie targets are for losing (or keeping) weight, not for gaining.
             val g = p.goal
             if (g == null || g.goalKg < g.startKg) {
-                CaloriesCard(p, CaloriePlan.of(p, d.points, today, d.goal?.neededKgPerWeek), p.goal != null, vm::savePerson)
+                CaloriesCard(p, CaloriePlan.of(p, d.points, today, d.goal?.neededKgPerWeek), p.goal != null, activity?.summary?.suggestion, vm::savePerson)
+            }
+            activity?.let { a ->
+                ActivityCard(a.summary, a.canRead, p.activity, onConnect = a.connect, onUse = { vm.savePerson(p.copy(activity = it)) })
             }
         }
         TrendChart(d.points, d.person?.goal, today)
@@ -159,30 +173,52 @@ private fun GoalCard(state: UiState) {
             }
         }
         val d = state.dashboard
+        var sharing by remember { mutableStateOf(false) }
         d.milestones?.let {
             MilestoneBar(it, Modifier.padding(top = 14.dp))
             Small(milestoneText(it))
+            if (it.done >= 1 && d.headline.avg7 != null) {
+                TextButton(onClick = { sharing = true }, contentPadding = PaddingValues(0.dp)) { Text("Share progress") }
+            }
         }
+        if (sharing) MilestoneShare(state) { sharing = false }
         if (s.pctDone < 1.0) MintPanel(Modifier.padding(top = 12.dp)) {
             Text(forecastText(d.forecast, goal.goalKg), fontWeight = FontWeight.Medium, color = Teal)
         }
     }
-    MilestoneCelebration(state.dashboard.person?.id, state.dashboard.milestones)
+    MilestoneCelebration(state)
+}
+
+/** The share preview for the current milestone; it opens the share sheet when the person taps Share. */
+@Composable
+private fun MilestoneShare(state: UiState, onClose: () -> Unit) {
+    val d = state.dashboard
+    val goal = d.person?.goal
+    val avg = d.headline.avg7
+    val m = d.milestones
+    if (goal == null || avg == null || m == null) return onClose()
+    val context = LocalContext.current
+    ShareDialog(goal, avg, m, LocalDate.now(), phoneShareLang(), onShare = { shareMilestone(context, it); onClose() }, onDismiss = onClose)
 }
 
 /** A one-time "well done" when the 7-day average passes a new milestone. */
 @Composable
-private fun MilestoneCelebration(personId: String?, m: Milestones?) {
+private fun MilestoneCelebration(state: UiState) {
+    val personId = state.dashboard.person?.id
+    val m = state.dashboard.milestones
     if (personId == null || m == null) return
     val context = LocalContext.current
     var show by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(personId, m.done) {
         if (Graph.repo(context).settings.newMilestone(personId, m.done)) show = m.done
     }
+    var sharing by remember { mutableStateOf(false) }
+    if (sharing) MilestoneShare(state) { sharing = false }
     val done = show ?: return
     AlertDialog(
         onDismissRequest = { show = null },
         confirmButton = { TextButton(onClick = { show = null }) { Text("Nice!") } },
+        dismissButton = { TextButton(onClick = { show = null; sharing = true }) { Text("Share") } },
         title = { Text("🎉 Milestone $done of ${m.total}") },
         text = {
             Text(
@@ -253,4 +289,25 @@ fun AddWeightButton(state: UiState, vm: MainViewModel, modifier: Modifier = Modi
             onDismiss = { open = false },
         )
     }
+}
+
+/** What the Activity card needs: the summary, whether access is given, and how to ask for it. */
+private class ActivityState(val summary: ActivitySummary?, val canRead: Boolean, val connect: () -> Unit)
+
+/** Reads Health Connect when the dashboard opens (and after access is given), then follows the stored days. */
+@Composable
+private fun rememberActivity(today: LocalDate): ActivityState? {
+    val context = LocalContext.current
+    val reader = remember { Graph.activity(context) }
+    if (!reader.isAvailable()) return null
+    var canRead by remember { mutableStateOf(false) }
+    var asked by remember { mutableIntStateOf(0) }
+    val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { asked++ }
+    LaunchedEffect(asked) {
+        canRead = withContext(Dispatchers.IO) { runCatching { reader.canRead() }.getOrDefault(false) }
+        if (canRead) withContext(Dispatchers.IO) { runCatching { reader.sync(today) } }
+    }
+    val days by remember { Graph.repo(context).activityFlow() }.collectAsState(initial = emptyList())
+    val summary = remember(days, today) { ActivityStats.summary(days, today) }
+    return ActivityState(if (canRead) summary else null, canRead) { launcher.launch(reader.permissions) }
 }

@@ -52,6 +52,34 @@ class BackupCodecTest {
         assertEquals(Pace.STEADY, back.pace)
     }
 
+    private val days = listOf(
+        ActivityDay(LocalDate.of(2027, 1, 2), 8200, 32, 310.5, listOf("Run 32 min")),
+        ActivityDay(LocalDate.of(2027, 1, 1), 4100, 0, null, emptyList()),
+    )
+
+    @Test fun activityDaysSurviveARoundTripOldestFirst() {
+        val b = backup.copy(activity = days)
+        val json = BackupCodec.encode(b)
+        for (name in listOf("\"activity\"", "\"date\"", "\"steps\"", "\"exercise_min\"", "\"active_kcal\"", "\"workouts\"")) {
+            assertTrue(json.contains(name), "missing $name")
+        }
+        assertTrue(json.indexOf("\"2027-01-01\"") < json.indexOf("\"2027-01-02\""))
+        assertEquals(days.reversed(), BackupCodec.decode(json).getOrThrow().activity)
+    }
+
+    @Test fun olderBackupsWithoutActivityDaysReadAsNone() {
+        val text = BackupCodec.encode(backup).replace(Regex(",\\s*\"activity\": \\[\\s*]"), "")
+        assertTrue(!text.contains("\"activity\": ["), text)
+        assertEquals(emptyList<ActivityDay>(), BackupCodec.decode(text).getOrThrow().activity)
+    }
+
+    @Test fun mergingActivityKeepsOneRowPerDayWithTheBackupWinning() {
+        val phone = listOf(ActivityDay(LocalDate.of(2027, 1, 2), 100, 0, null, emptyList()), ActivityDay(LocalDate.of(2027, 1, 3), 9000, 0, null, emptyList()))
+        val merged = BackupCodec.mergeActivity(phone, days)
+        assertEquals(listOf(LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 2), LocalDate.of(2027, 1, 3)), merged.map { it.date })
+        assertEquals(8200L, merged[1].steps)
+    }
+
     @Test fun olderBackupWithWeightRangeStillReads() {
         val old = BackupCodec.encode(backup).replace("\"height_cm\": 172.0,", "\"height_cm\": 172.0,\n      \"weight_range_kg\": [70.0, 110.0],")
         assertTrue(old.contains("weight_range_kg"), old)
