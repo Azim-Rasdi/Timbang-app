@@ -2,8 +2,8 @@
 
 ## Mi body composition formulas
 
-`core/src/main/kotlin/app/timbang/core/BodyComposition.kt` is a Kotlin port of
-`src/Xiaomi_Scale_Body_Metrics.py` from https://github.com/lolouk44/xiaomi_mi_scale.
+`core/src/main/kotlin/app/timbang/core/BodyComposition.kt` is a Kotlin port of the
+body metrics script in the open-source Mi scale project by lolouk44 (https://github.com/lolouk44).
 
 MIT License — Copyright (c) 2020 lolouk44
 
