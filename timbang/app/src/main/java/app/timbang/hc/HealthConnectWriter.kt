@@ -27,7 +27,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.reflect.KClass
 
-private val scale = Device(type = Device.TYPE_SCALE, manufacturer = "Xiaomi", model = "Mi Body Composition Scale 2")
+private val scale = Device(type = Device.TYPE_SCALE, model = "Mi Body Composition Scale 2")
 
 /** Record types Timbang writes, with the suffix of their client record id. */
 private val types: List<Pair<KClass<out Record>, String>> = listOf(

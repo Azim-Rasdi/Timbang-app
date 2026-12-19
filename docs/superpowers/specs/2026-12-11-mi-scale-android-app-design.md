@@ -4,7 +4,7 @@ Status: draft for owner approval · 2026-12-11
 
 ## Intent
 
-The owner weighs themselves on a **Xiaomi Mi Body Composition Scale 2**
+The owner weighs themselves on a **Mi Body Composition Scale 2**
 (XMTZC05HM). Existing paths are unreliable (Zepp Life → Google Fit drops
 readings) or take several steps (openScale + its sync add-on).
 
