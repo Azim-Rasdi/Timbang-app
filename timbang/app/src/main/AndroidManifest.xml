@@ -36,6 +36,9 @@
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
+    <!-- The owner's drinking water: written by Timbang; read only if they choose to count other apps' water. -->
+    <uses-permission android:name="android.permission.health.WRITE_HYDRATION" />
+    <uses-permission android:name="android.permission.health.READ_HYDRATION" />
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />

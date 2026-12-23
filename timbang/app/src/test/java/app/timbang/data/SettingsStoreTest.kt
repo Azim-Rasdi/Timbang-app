@@ -48,4 +48,12 @@ class SettingsStoreTest {
         assertTrue(store.reminderOn.first())
         assertEquals(LocalTime.of(6, 45), store.reminderTime.first())
     }
+
+    @Test fun waterTrackingIsUndecidedUntilChosen() = runBlocking {
+        assertEquals(null, store.waterTracking.first())
+        store.setWaterTracking(false)
+        assertEquals(false, store.waterTracking.first())
+        store.setWaterTracking(true)
+        assertEquals(true, store.waterTracking.first())
+    }
 }

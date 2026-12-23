@@ -67,6 +67,13 @@ class MigrationTest {
             val day = ActivityEntity("2027-01-02", 8200, 32, 310.5, "Run 32 min")
             dao.upsertActivity(listOf(day))
             assertEquals(listOf(day), dao.allActivity())
+            // Version 6 adds drinks and a water goal.
+            assertEquals(null, dao.person("p1")!!.toPerson().waterGoalMl)
+            dao.upsertPerson(PersonEntity.from(dao.person("p1")!!.toPerson().copy(waterGoalMl = 2500)))
+            assertEquals(2500, dao.person("p1")!!.toPerson().waterGoalMl)
+            val drink = WaterEntity("w1", 1800000000000, 28800, 250, false, "PENDING")
+            dao.insertWaterIfAbsent(listOf(drink))
+            assertEquals(listOf(drink), dao.allWater())
         } finally {
             db.close()
         }

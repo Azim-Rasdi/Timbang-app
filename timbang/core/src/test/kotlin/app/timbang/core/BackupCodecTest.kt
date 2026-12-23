@@ -80,6 +80,29 @@ class BackupCodecTest {
         assertEquals(8200L, merged[1].steps)
     }
 
+    @Test fun waterAndWaterGoalSurviveARoundTrip() {
+        val water = listOf(
+            WaterEntry("w2", 1800003600000, 28800, 500),
+            WaterEntry("w1", 1800000000000, 28800, 250, hcStatus = HcStatus.WRITTEN),
+            WaterEntry("hc-x", 1800001000000, 28800, 300, fromOtherApp = true),
+        )
+        val b = backup.copy(people = listOf(owner.copy(waterGoalMl = 2500)), water = water)
+        val json = BackupCodec.encode(b)
+        for (name in listOf("\"water\"", "\"ml\"", "\"other_app\"", "\"water_goal_ml\"")) assertTrue(json.contains(name), "missing $name")
+        assertTrue(json.indexOf("\"w1\"") < json.indexOf("\"w2\""), "oldest first")
+        val back = BackupCodec.decode(json).getOrThrow()
+        assertEquals(water.sortedBy { it.timeMillis }, back.water)
+        assertEquals(2500, back.people.single().waterGoalMl)
+    }
+
+    @Test fun olderBackupsWithoutWaterReadAsNone() {
+        val text = BackupCodec.encode(backup).replace(Regex(",\\s*\"water\": \\[\\s*]"), "").replace(Regex("\\s*\"water_goal_ml\": null,"), "")
+        assertTrue(!text.contains("\"water\"") && !text.contains("water_goal_ml"), text)
+        val back = BackupCodec.decode(text).getOrThrow()
+        assertEquals(emptyList<WaterEntry>(), back.water)
+        assertEquals(null, back.people.first().waterGoalMl)
+    }
+
     @Test fun olderBackupWithWeightRangeStillReads() {
         val old = BackupCodec.encode(backup).replace("\"height_cm\": 172.0,", "\"height_cm\": 172.0,\n      \"weight_range_kg\": [70.0, 110.0],")
         assertTrue(old.contains("weight_range_kg"), old)

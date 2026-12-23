@@ -76,6 +76,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vm.syncNow() // retry Health Connect writes that failed before
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { Graph.water(applicationContext).pushPending() } }
     }
 }
 

@@ -148,6 +148,7 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
         }
 
         ReminderSection()
+        WaterSettingsSection()
 
         AiSection()
 
@@ -205,6 +206,22 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
             confirmButton = { TextButton(onClick = { vm.setScaleAddress(null); forgetting = false }) { Text("Forget") } },
             dismissButton = { TextButton(onClick = { forgetting = false }) { Text("Cancel") } },
         )
+    }
+}
+
+/** Water tracking on or off (off hides the Water card; logged drinks are kept). */
+@Composable
+private fun WaterSettingsSection() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val settings = remember { Graph.repo(context).settings }
+    val on by settings.waterTracking.collectAsState(initial = null)
+    Section("Water") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Track drinking water", Modifier.weight(1f))
+            Switch(checked = on != false, onCheckedChange = { scope.launch { settings.setWaterTracking(it) } })
+        }
+        Small("Your drinks go to Health Connect and the backup. Set the daily goal in Settings › People (your profile).")
     }
 }
 

@@ -49,6 +49,13 @@ class HealthConnectWriterTest {
         assertEquals(1779.0, (records[4] as BasalMetabolicRateRecord).basalMetabolicRate.inKilocaloriesPerDay, 1e-6)
     }
 
+    @Test fun recordsNameTheScaleModelOnly() {
+        val device = recordsFor(bare).first().metadata.device!!
+        assertEquals(androidx.health.connect.client.records.metadata.Device.TYPE_SCALE, device.type)
+        assertEquals("Mi Body Composition Scale 2", device.model)
+        assertEquals(null, device.manufacturer)
+    }
+
     @Test fun clientRecordIdsStable() {
         assertEquals(
             listOf("timbang-abc-weight", "timbang-abc-body_fat", "timbang-abc-lean_mass", "timbang-abc-bone_mass",

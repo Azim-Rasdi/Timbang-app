@@ -26,6 +26,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val lastBackupError = stringPreferencesKey("last_backup_error")
         val reminderOn = booleanPreferencesKey("reminder_on")
         val reminderMinutes = intPreferencesKey("reminder_minutes")
+        val waterTracking = booleanPreferencesKey("water_tracking")
         fun milestone(personId: String) = intPreferencesKey("milestone_$personId")
     }
 
@@ -54,6 +55,11 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         store.edit { it[key] = done }
         return best != null
     }
+
+    /** Whether the owner tracks water: null until decided (asked when another app already logs water). */
+    val waterTracking: Flow<Boolean?> = store.data.map { it[Keys.waterTracking] }
+
+    suspend fun setWaterTracking(on: Boolean) = put(Keys.waterTracking, on)
 
     suspend fun setScaleAddress(v: String?) = put(Keys.scaleAddress, v)
     suspend fun setBackupTreeUri(v: String?) = put(Keys.backupTreeUri, v)
