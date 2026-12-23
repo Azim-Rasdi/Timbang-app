@@ -1,8 +1,8 @@
 package app.timbang.core
 
 /**
- * Mi body composition formulas, ported from lolouk44/xiaomi_mi_scale
- * (src/Xiaomi_Scale_Body_Metrics.py, MIT licence; see THIRD_PARTY.md).
+ * Mi body composition formulas, ported from the body metrics script of lolouk44's open-source
+ * Mi scale project (MIT licence; see THIRD_PARTY.md).
  * Skeletal muscle % follows Janssen et al., J Appl Physiol 89:465-471 (2000).
  */
 object BodyComposition {

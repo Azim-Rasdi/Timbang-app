@@ -1,6 +1,6 @@
 # Timbang
 
-A small Android app for the **Xiaomi Mi Body Composition Scale 2**. Open the app,
+A small Android app for the **Mi Body Composition Scale 2**. Open the app,
 step on the scale, and Timbang:
 
 - reads the weight and impedance the scale broadcasts over Bluetooth (only while the app is open),
