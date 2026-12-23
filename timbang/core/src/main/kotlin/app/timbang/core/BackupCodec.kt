@@ -18,6 +18,8 @@ data class Backup(
     val readings: List<Reading>,
     /** The owner's steps and workouts from Health Connect, one row per day. Older files have none. */
     val activity: List<ActivityDay> = emptyList(),
+    /** The owner's drinks, oldest first. Older files have none. */
+    val water: List<WaterEntry> = emptyList(),
 ) {
     companion object {
         const val APP = "Timbang"
@@ -52,16 +54,24 @@ object BackupCodec {
         app, version, backupTime, ScaleDto(scaleAddress),
         people.map { it.toDto() }, readings.sortedBy { it.timeMillis }.map { it.toDto() },
         activity.sortedBy { it.date }.map { ActivityDto(it.date.toString(), it.steps, it.exerciseMin, it.activeKcal, it.workouts) },
+        water.sortedBy { it.timeMillis }.map {
+            val t = OffsetDateTime.ofInstant(Instant.ofEpochMilli(it.timeMillis), ZoneOffset.ofTotalSeconds(it.zoneOffsetSeconds))
+            WaterDto(it.id, t.toString(), it.ml, it.fromOtherApp, it.hcStatus.name.lowercase())
+        },
     )
 
     private fun BackupDto.toBackup() = Backup(
         app, version, backupTime ?: "", scale?.address, people.map { it.toPerson() }, readings.map { it.toReading() },
         activity.map { ActivityDay(LocalDate.parse(it.date), it.steps, it.exerciseMin, it.activeKcal, it.workouts) },
+        water.map {
+            val t = OffsetDateTime.parse(it.time)
+            WaterEntry(it.id, t.toInstant().toEpochMilli(), t.offset.totalSeconds, it.ml, it.otherApp, HcStatus.valueOf(it.healthConnect.uppercase()))
+        },
     )
 
     private fun Person.toDto() = PersonDto(
         id, name, sex?.name?.lowercase(), birthDate?.toString(), heightCm, sendsToHealthConnect,
-        activity?.name?.lowercase(), pace.name.lowercase(),
+        activity?.name?.lowercase(), pace.name.lowercase(), waterGoalMl,
         goal?.let { GoalDto(it.startDate.toString(), it.startKg, it.goalKg, it.goalDate.toString()) },
     )
 
@@ -72,6 +82,7 @@ object BackupCodec {
             goal?.let { Goal(LocalDate.parse(it.startDate), it.startKg, it.goalKg, LocalDate.parse(it.goalDate)) },
             activity = activity?.let { a -> Activity.entries.firstOrNull { it.name.equals(a, ignoreCase = true) } },
             pace = pace?.let { p -> Pace.entries.firstOrNull { it.name.equals(p, ignoreCase = true) } } ?: Pace.STEADY,
+            waterGoalMl = waterGoalMl,
         )
     }
 
@@ -104,6 +115,16 @@ private data class BackupDto(
     val people: List<PersonDto> = emptyList(),
     val readings: List<ReadingDto> = emptyList(),
     val activity: List<ActivityDto> = emptyList(),
+    val water: List<WaterDto> = emptyList(),
+)
+
+@Serializable
+private data class WaterDto(
+    val id: String,
+    val time: String,
+    val ml: Int,
+    @SerialName("other_app") val otherApp: Boolean = false,
+    @SerialName("health_connect") val healthConnect: String = "not_sent",
 )
 
 @Serializable
@@ -128,6 +149,7 @@ private data class PersonDto(
     @SerialName("health_connect") val healthConnect: Boolean = false,
     val activity: String? = null,
     val pace: String? = null,
+    @SerialName("water_goal_ml") val waterGoalMl: Int? = null,
     val goal: GoalDto? = null,
 )
 

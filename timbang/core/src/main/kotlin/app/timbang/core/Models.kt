@@ -34,6 +34,8 @@ data class Person(
     /** For the calorie card; null until chosen. */
     val activity: Activity? = null,
     val pace: Pace = Pace.STEADY,
+    /** Daily drinking-water goal; null = automatic from weight ([Water.autoGoalMl]). */
+    val waterGoalMl: Int? = null,
 ) {
     fun ageOn(date: LocalDate): Int? = birthDate?.let { Period.between(it, date).years }
 }

@@ -1,5 +1,10 @@
 package app.timbang.ui
 
+import app.timbang.core.Person
+import app.timbang.core.Water
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -110,6 +115,7 @@ fun DashboardScreen(state: UiState, today: LocalDate, vm: MainViewModel) {
             activity?.let { a ->
                 ActivityCard(a.summary, a.canRead, p.activity, onConnect = a.connect, onUse = { vm.savePerson(p.copy(activity = it)) })
             }
+            if (p.sendsToHealthConnect) WaterSection(p, d.headline.avg7 ?: d.headline.latestKg, today)
         }
         TrendChart(d.points, d.person?.goal, today)
         BodyCard(d.points, today, d.bodyChange)
@@ -310,4 +316,58 @@ private fun rememberActivity(today: LocalDate): ActivityState? {
     val days by remember { Graph.repo(context).activityFlow() }.collectAsState(initial = emptyList())
     val summary = remember(days, today) { ActivityStats.summary(days, today) }
     return ActivityState(if (canRead) summary else null, canRead) { launcher.launch(reader.permissions) }
+}
+
+/** The track-water choice as loaded: [on] null means not decided yet. */
+private data class WaterChoice(val on: Boolean?)
+
+/**
+ * The owner's water. Tracked until they say otherwise; when Health Connect shows another app already logs water,
+ * they're asked once whether to track it here (Don't track hides it all; Settings turns it back on).
+ */
+@Composable
+private fun WaterSection(person: Person, weightKg: Double?, today: LocalDate) {
+    val context = LocalContext.current
+    val repo = remember { Graph.repo(context) }
+    val hcWater = remember { Graph.water(context) }
+    val scope = rememberCoroutineScope()
+    val choice by remember { repo.settings.waterTracking.map { WaterChoice(it) } }.collectAsState(initial = null)
+    val on = choice?.on
+    if (choice == null || on == false) return
+    var hc by remember { mutableStateOf(WaterHc.UNAVAILABLE) }
+    var asking by remember { mutableStateOf(false) }
+    var checked by remember { mutableIntStateOf(0) }
+    val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { checked++ }
+    LaunchedEffect(checked, on) {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                if (!hcWater.isAvailable()) {
+                    hc = WaterHc.UNAVAILABLE
+                    if (on == null) repo.settings.setWaterTracking(true) // nothing to check against
+                    return@runCatching
+                }
+                hc = if (hcWater.canWrite()) WaterHc.ON else WaterHc.NEEDS_PERMISSION
+                if (on == null && hcWater.canRead()) {
+                    if (hcWater.otherAppsHaveWater(today)) asking = true else repo.settings.setWaterTracking(true)
+                }
+                if (on == true) hcWater.refreshOtherApps(today)
+                hcWater.pushPending()
+            }
+        }
+    }
+    val entries by remember { repo.waterFlow() }.collectAsState(initial = emptyList())
+    val summary = remember(entries, today, person.waterGoalMl, weightKg) {
+        Water.summary(entries, Water.goalMl(person.waterGoalMl, weightKg), today)
+    }
+    val undo = Water.undoable(entries, today)
+    WaterCard(
+        summary, canUndo = undo != null, hc = hc,
+        onAdd = { ml -> scope.launch(Dispatchers.IO) { repo.addWater(ml); runCatching { hcWater.pushPending() } } },
+        onUndo = { undo?.let { w -> scope.launch(Dispatchers.IO) { repo.deleteWater(w.id); runCatching { hcWater.delete(w.id) } } } },
+        onAllowHc = { launcher.launch(hcWater.permissions) },
+    )
+    if (asking) WaterQuestion { yes ->
+        asking = false
+        scope.launch(Dispatchers.IO) { repo.settings.setWaterTracking(yes) }
+    }
 }

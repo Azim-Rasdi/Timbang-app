@@ -196,4 +196,38 @@ class RepositoryTest {
         repo.restore(Backup(backupTime = "x", scaleAddress = null, people = emptyList(), readings = emptyList(), activity = listOf(d3)))
         assertEquals(listOf(d3.date, d1.date, d2.date), repo.activity().map { it.date })
     }
+
+    @Test fun ownDrinksAreSavedUndoneAndQueuedForHealthConnect() = runBlocking {
+        val w = repo.addWater(250)
+        assertEquals(250, w.ml)
+        assertEquals(now, w.timeMillis)
+        assertEquals(app.timbang.core.HcStatus.PENDING, w.hcStatus)
+        assertEquals(listOf(w), repo.pendingWater())
+        repo.setWaterHcStatus(w.id, app.timbang.core.HcStatus.WRITTEN)
+        assertEquals(emptyList<app.timbang.core.WaterEntry>(), repo.pendingWater())
+        assertEquals(listOf(w.copy(hcStatus = app.timbang.core.HcStatus.WRITTEN)), repo.water())
+        repo.deleteWater(w.id)
+        assertEquals(emptyList<app.timbang.core.WaterEntry>(), repo.water())
+    }
+
+    @Test fun otherAppsDrinksAreReplacedForTheDaysRead() = runBlocking {
+        val mine = repo.addWater(500)
+        fun other(id: String, at: Long, ml: Int) = app.timbang.core.WaterEntry(id, at, 8 * 3600, ml, fromOtherApp = true)
+        repo.replaceOtherAppWater(now - 86_400_000, listOf(other("hc-a", now - 1000, 300), other("hc-b", now - 2000, 200)))
+        // Deleted in the other app: gone after the next read. Older than the range read: kept.
+        val old = other("hc-old", now - 10L * 86_400_000, 100)
+        repo.replaceOtherAppWater(now - 86_400_000, listOf(other("hc-a", now - 1000, 350)))
+        repo.restore(Backup(backupTime = "x", scaleAddress = null, people = emptyList(), readings = emptyList(), water = listOf(old)))
+        assertEquals(setOf(mine.id, "hc-a", "hc-old"), repo.water().map { it.id }.toSet())
+        assertEquals(350, repo.water().first { it.id == "hc-a" }.ml)
+        assertEquals(emptyList<app.timbang.core.WaterEntry>(), repo.pendingWater().filter { it.fromOtherApp })
+    }
+
+    @Test fun waterIsInTheBackupAndRestoredWithoutDuplicates() = runBlocking {
+        val w = repo.addWater(250)
+        val snap = repo.snapshot()
+        assertEquals(listOf(w), snap.water)
+        repo.restore(snap)
+        assertEquals(listOf(w), repo.water())
+    }
 }

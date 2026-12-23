@@ -23,6 +23,7 @@ data class PersonEntity(
     val goalDate: String?,
     val activity: String? = null,
     val pace: String? = null,
+    val waterGoalMl: Int? = null,
 ) {
     fun toPerson(): Person {
         val goal = if (goalStartDate != null && goalStartKg != null && goalKg != null && goalDate != null) {
@@ -33,6 +34,7 @@ data class PersonEntity(
             sendsToHealthConnect, goal,
             activity = activity?.let { a -> Activity.entries.firstOrNull { it.name == a } },
             pace = pace?.let { p -> Pace.entries.firstOrNull { it.name == p } } ?: Pace.STEADY,
+            waterGoalMl = waterGoalMl,
         )
     }
 
@@ -40,7 +42,7 @@ data class PersonEntity(
         fun from(p: Person) = PersonEntity(
             p.id, p.name, p.sex?.name, p.birthDate?.toString(), p.heightCm, p.sendsToHealthConnect,
             p.goal?.startDate?.toString(), p.goal?.startKg, p.goal?.goalKg, p.goal?.goalDate?.toString(),
-            p.activity?.name, p.pace.name,
+            p.activity?.name, p.pace.name, p.waterGoalMl,
         )
     }
 }

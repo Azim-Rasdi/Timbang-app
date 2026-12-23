@@ -12,6 +12,7 @@ step on the scale, and Timbang:
 - shows a dashboard: 7-day average, weekly change, goal progress, trend chart, body composition, monthly table (light or dark, following the phone),
 - predicts when you'll reach your goal at the current pace, splits the goal into 10 milestones (with a small celebration at each, and a picture you can **share** to WhatsApp, Instagram and the like, in English or Bahasa Melayu; your actual weight stays hidden unless you switch it on), and says whether the month's loss was fat or lean,
 - reads **the owner's steps and workouts** from Health Connect (read-only, only if you allow it) and suggests an activity level for the calorie target; it is applied only when you tap it,
+- tracks **drinking water** for the owner: +250 ml / +500 ml buttons, a daily goal (35 ml per kg unless you set your own), the last 7 days and days in a row at the goal. Drinks go to Health Connect; if another app already logs water there, Timbang asks whether to track water at all (and counts that app's drinks too if you say yes),
 - can remind you each morning if you haven't weighed in yet,
 - suggests a daily calorie target from your BMR and activity level (Gentle, Steady or by-goal-date pace), with safety limits: never below your BMR or 1,500 kcal (men) / 1,200 kcal (women), never faster than 1% of body weight a week. It also shows the deficit your weight trend actually shows. An estimate, not medical advice,
 - backs everything up once a day to **one file**, `timbang-backup.json`, in a folder you choose (Google Drive works).
@@ -61,7 +62,7 @@ Turn off **openScale's** (or Zepp Life's) Health Connect sync, so the same weigh
 
 - One file, `timbang-backup.json`, is written to the chosen folder once a day and after every reading.
   It **replaces** the previous file; no dated copies pile up.
-- It holds the settings, people, every reading and the owner's daily steps and workouts (JSON, UTF-8, oldest first).
+- It holds the settings, people, every reading and the owner's daily steps, workouts and drinks (JSON, UTF-8, oldest first).
 - **Settings › Restore from backup…** reads it back on a new phone or after reinstalling.
   Readings already on the phone are skipped.
 - Android's own Google backup also covers the app's data.

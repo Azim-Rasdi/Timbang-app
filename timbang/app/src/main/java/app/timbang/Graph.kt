@@ -27,5 +27,7 @@ object Graph {
 
     fun healthConnect(context: Context) = HealthConnectWriter(context.applicationContext, repo(context))
 
+    fun water(context: Context) = app.timbang.hc.WaterHealthConnect(context.applicationContext, repo(context))
+
     fun activity(context: Context) = app.timbang.hc.ActivityReader(context.applicationContext, repo(context))
 }

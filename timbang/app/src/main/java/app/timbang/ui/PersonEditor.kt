@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -29,6 +30,7 @@ import app.timbang.core.Goal
 import app.timbang.core.MATCH_KG
 import app.timbang.core.Person
 import app.timbang.core.Sex
+import kotlin.math.roundToInt
 import java.time.LocalDate
 import java.util.UUID
 
@@ -46,14 +48,16 @@ fun PersonEditor(initial: Person?, onSave: (Person) -> Unit, onDismiss: () -> Un
     var gStartKg by remember { mutableStateOf(initial?.goal?.startKg?.let { kg(it) } ?: "") }
     var gKg by remember { mutableStateOf(initial?.goal?.goalKg?.let { kg(it) } ?: "") }
     var gDate by remember { mutableStateOf(initial?.goal?.goalDate) }
+    var water by remember { mutableStateOf(initial?.waterGoalMl?.let { litres(it) } ?: "") }
 
     fun num(s: String) = s.trim().replace(',', '.').toDoubleOrNull()
     val goal = if (goalOn) {
         val a = gStart; val b = num(gStartKg); val c = num(gKg); val d = gDate
         if (a != null && b != null && c != null && d != null && d.isAfter(a)) Goal(a, b, c, d) else null
     } else null
+    val waterMl = num(water)?.let { (it * 1000).roundToInt() }?.takeIf { it in 500..8000 }
     val valid = name.isNotBlank() &&
-        (height.isBlank() || num(height) != null) && (!goalOn || goal != null)
+        (height.isBlank() || num(height) != null) && (!goalOn || goal != null) && (water.isBlank() || waterMl != null)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -79,6 +83,10 @@ fun PersonEditor(initial: Person?, onSave: (Person) -> Unit, onDismiss: () -> Un
                     Switch(checked = hc, onCheckedChange = { hc = it })
                 }
                 Small("Only one person (the phone's owner) can send to Health Connect.")
+                if (hc) {
+                    Field("Daily water goal (L)", water, KeyboardType.Decimal, Modifier.fillMaxWidth().testTag("water-goal")) { water = it }
+                    Small("Leave empty for automatic: 35 ml per kg of body weight.")
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                     Text("Weight goal", Modifier.weight(1f))
                     Switch(checked = goalOn, onCheckedChange = { goalOn = it })
@@ -99,6 +107,7 @@ fun PersonEditor(initial: Person?, onSave: (Person) -> Unit, onDismiss: () -> Un
                         id = initial?.id ?: UUID.randomUUID().toString(), name = name.trim(), sex = sex,
                         birthDate = birth, heightCm = num(height), sendsToHealthConnect = hc, goal = goal,
                         activity = activity, pace = initial?.pace ?: Pace.STEADY,
+                        waterGoalMl = if (hc && water.isNotBlank()) waterMl else null,
                     ),
                 )
             }) { Text("Save") }

@@ -9,6 +9,7 @@ import app.timbang.core.HcStatus
 import app.timbang.core.ManualEntry
 import app.timbang.core.Person
 import app.timbang.core.Reading
+import app.timbang.core.WaterEntry
 import app.timbang.core.WeighIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -80,6 +81,29 @@ class Repository(
     /** Adds or replaces these days (a fresh count from Health Connect replaces the older one). */
     suspend fun saveActivity(days: List<ActivityDay>) = dao.upsertActivity(days.map(ActivityEntity::from))
 
+    /** The owner's drinks, oldest first. */
+    suspend fun water(): List<WaterEntry> = dao.allWater().map { it.toEntry() }
+
+    fun waterFlow(): Flow<List<WaterEntry>> = dao.water().map { rows -> rows.map { it.toEntry() } }
+
+    /** Logs a drink now; it waits for Health Connect ([pendingWater]). */
+    suspend fun addWater(ml: Int): WaterEntry {
+        val now = clock()
+        val w = WaterEntry("water-" + UUID.randomUUID(), now, zone.rules.getOffset(Instant.ofEpochMilli(now)).totalSeconds, ml)
+        dao.upsertWater(listOf(WaterEntity.from(w)))
+        return w
+    }
+
+    suspend fun deleteWater(id: String) = dao.deleteWater(id)
+
+    suspend fun pendingWater(): List<WaterEntry> = dao.pendingWater().map { it.toEntry() }
+
+    suspend fun setWaterHcStatus(id: String, s: HcStatus) = dao.setWaterHcStatus(id, s.name)
+
+    /** Replaces other apps' drinks logged from [fromMillis] on with [entries] (what Health Connect holds now). */
+    suspend fun replaceOtherAppWater(fromMillis: Long, entries: List<WaterEntry>) =
+        dao.replaceOtherAppWater(fromMillis, entries.map(WaterEntity::from))
+
     suspend fun upsertPerson(p: Person) = dao.upsertPerson(PersonEntity.from(p))
 
     suspend fun snapshot(): Backup {
@@ -90,6 +114,7 @@ class Repository(
             people = dao.allPeople().map { it.toPerson() },
             readings = dao.allReadings().map { it.toReading() },
             activity = activity(),
+            water = water(),
         )
     }
 
@@ -103,6 +128,7 @@ class Repository(
         val people = b.people.associateBy { it.id }
         val readings = b.readings.map { r -> r.copy(composition = compositionFor(r, r.personId?.let(people::get))) }
         dao.insertReadingsIfAbsent(readings.map(ReadingEntity::from))
+        if (b.water.isNotEmpty()) dao.insertWaterIfAbsent(b.water.map(WaterEntity::from))
         if (b.activity.isNotEmpty()) dao.upsertActivity(b.activity.map(ActivityEntity::from))
         if (b.scaleAddress != null) settings.setScaleAddress(b.scaleAddress)
     }

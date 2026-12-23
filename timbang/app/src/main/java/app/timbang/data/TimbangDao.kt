@@ -73,4 +73,35 @@ interface TimbangDao {
 
     @Upsert
     suspend fun upsertActivity(days: List<ActivityEntity>)
+
+    @Query("SELECT * FROM water ORDER BY timeMillis")
+    fun water(): Flow<List<WaterEntity>>
+
+    @Query("SELECT * FROM water ORDER BY timeMillis")
+    suspend fun allWater(): List<WaterEntity>
+
+    @Query("SELECT * FROM water WHERE fromOtherApp = 0 AND hcStatus IN ('PENDING', 'FAILED') ORDER BY timeMillis")
+    suspend fun pendingWater(): List<WaterEntity>
+
+    @Upsert
+    suspend fun upsertWater(w: List<WaterEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertWaterIfAbsent(w: List<WaterEntity>)
+
+    @Query("UPDATE water SET hcStatus = :status WHERE id = :id")
+    suspend fun setWaterHcStatus(id: String, status: String)
+
+    @Query("DELETE FROM water WHERE id = :id")
+    suspend fun deleteWater(id: String)
+
+    @Query("DELETE FROM water WHERE fromOtherApp = 1 AND timeMillis >= :fromMillis")
+    suspend fun deleteOtherAppWaterSince(fromMillis: Long)
+
+    /** Other apps' drinks from [fromMillis] on are replaced by what Health Connect holds now. */
+    @Transaction
+    suspend fun replaceOtherAppWater(fromMillis: Long, w: List<WaterEntity>) {
+        deleteOtherAppWaterSince(fromMillis)
+        upsertWater(w)
+    }
 }

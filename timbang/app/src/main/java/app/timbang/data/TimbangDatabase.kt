@@ -10,9 +10,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 /**
  * Versions: 1 = app 0.1.0 (and 0.1.1, which added musclePct without bumping the version),
  * 2 = musclePct, 3 = no weight range (people are matched on their latest weigh-in),
- * 4 = activity level and pace, 5 = daily steps and workouts.
+ * 4 = activity level and pace, 5 = daily steps and workouts, 6 = drinking water and its goal.
  */
-@Database(entities = [ReadingEntity::class, PersonEntity::class, ActivityEntity::class], version = 5, exportSchema = true)
+@Database(entities = [ReadingEntity::class, PersonEntity::class, ActivityEntity::class, WaterEntity::class], version = 6, exportSchema = true)
 abstract class TimbangDatabase : RoomDatabase() {
     abstract fun dao(): TimbangDao
 
@@ -21,7 +21,7 @@ abstract class TimbangDatabase : RoomDatabase() {
 
         fun open(context: Context, name: String = NAME): TimbangDatabase =
             Room.databaseBuilder(context, TimbangDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
 
         /** 0.1.0 has no musclePct column and stored lean as weight − fat; 0.1.1 already has both changes. */
@@ -55,6 +55,18 @@ abstract class TimbangDatabase : RoomDatabase() {
                     "CREATE TABLE IF NOT EXISTS `activity_days` (`date` TEXT NOT NULL, `steps` INTEGER NOT NULL, " +
                         "`exerciseMin` INTEGER NOT NULL, `activeKcal` REAL, `workouts` TEXT NOT NULL, PRIMARY KEY(`date`))",
                 )
+            }
+        }
+
+        /** Drinks and the water goal. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `water` (`id` TEXT NOT NULL, `timeMillis` INTEGER NOT NULL, " +
+                        "`zoneOffsetSeconds` INTEGER NOT NULL, `ml` INTEGER NOT NULL, `fromOtherApp` INTEGER NOT NULL, " +
+                        "`hcStatus` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                )
+                db.execSQL("ALTER TABLE `people` ADD COLUMN `waterGoalMl` INTEGER")
             }
         }
 
