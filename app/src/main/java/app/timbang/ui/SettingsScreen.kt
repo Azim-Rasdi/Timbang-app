@@ -103,7 +103,14 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Settings", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Teal)
+        Text(
+            "Settings",
+            fontFamily = InterFontFamily,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Light,
+            letterSpacing = (-0.5).sp,
+            color = Ink,
+        )
 
         Section("Scale") {
             Text(state.scaleAddress?.let { "Registered: $it" } ?: "No scale registered")

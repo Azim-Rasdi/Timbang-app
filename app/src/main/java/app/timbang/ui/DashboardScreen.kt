@@ -78,13 +78,15 @@ fun DashboardScreen(state: UiState, today: LocalDate, vm: MainViewModel) {
         onDispose { view.keepScreenOn = false }
     }
     val d = state.dashboard
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Header(state, today, vm)
-        WeighCard(state.session, state.people, vm::choosePerson, vm::changePerson)
-        AddWeightButton(state, vm)
+    Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.background)) {
+        GradientMeshBackdrop()
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Header(state, today, vm)
+            WeighCard(state.session, state.people, vm::choosePerson, vm::changePerson)
+            AddWeightButton(state, vm)
         Section("This week") {
             Row(Modifier.height(IntrinsicSize.Min)) {
                 Column(Modifier.weight(1f)) {
@@ -123,19 +125,41 @@ fun DashboardScreen(state: UiState, today: LocalDate, vm: MainViewModel) {
         BackupLine(state)
         AppFooter()
     }
+    }
 }
 
 @Composable
 private fun Header(state: UiState, today: LocalDate, vm: MainViewModel) {
     var open by remember { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) {
         Column(Modifier.weight(1f)) {
-            Text("Timbang", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Teal)
-            Text(today.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.ENGLISH)), fontSize = 12.sp, color = Muted)
+            Text(
+                "Timbang",
+                fontFamily = InterFontFamily,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Light,
+                letterSpacing = (-0.7).sp,
+                color = Ink,
+            )
+            Text(
+                today.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.ENGLISH)),
+                fontFamily = InterFontFamily,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Normal,
+                color = InkSecondary,
+            )
         }
         AppIcon()
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            TextButton(onClick = { open = true }) { Text((state.dashboard.person?.name ?: "No one") + " ▾", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            TextButton(onClick = { open = true }) {
+                Text(
+                    (state.dashboard.person?.name ?: "No one") + " ▾",
+                    color = Ink,
+                    fontWeight = FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 state.people.forEach { p ->
                     DropdownMenuItem(text = { Text(p.name) }, onClick = { vm.selectPerson(p.id); open = false })
@@ -189,7 +213,13 @@ private fun GoalCard(state: UiState, today: LocalDate) {
         }
         if (sharing) MilestoneShare(state, today) { sharing = false }
         if (s.pctDone < 1.0) MintPanel(Modifier.padding(top = 12.dp)) {
-            Text(forecastText(d.forecast, goal.goalKg), fontWeight = FontWeight.Medium, color = Teal)
+            Text(
+                forecastText(d.forecast, goal.goalKg),
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Normal,
+                fontSize = 14.sp,
+                color = Ink,
+            )
         }
     }
     MilestoneCelebration(state, today)
@@ -255,16 +285,39 @@ private fun Line(label: String, value: String, change: String?) {
 }
 
 @Composable
-fun Big(text: String, color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified) =
-    Text(text, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = color)
+fun Big(text: String, color: androidx.compose.ui.graphics.Color = Ink) = Text(
+    text,
+    fontFamily = InterFontFamily,
+    fontSize = 22.sp,
+    fontWeight = FontWeight.Light,
+    letterSpacing = (-0.22).sp,
+    color = color,
+    style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum, ss01"),
+)
 
 @Composable
-fun Small(text: String, modifier: Modifier = Modifier) = Text(text, modifier, fontSize = 12.sp, color = Muted)
+fun Small(text: String, modifier: Modifier = Modifier) = Text(
+    text,
+    modifier,
+    fontFamily = InterFontFamily,
+    fontSize = 12.sp,
+    fontWeight = FontWeight.Normal,
+    letterSpacing = (-0.2).sp,
+    color = Muted,
+    style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum, ss01"),
+)
 
-/** A headline number: big, bold, digits lined up. */
+/** A headline number: thin editorial weight, crisp tabular alignment. */
 @Composable
-fun Stat(text: String, color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified) =
-    Text(text, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = color)
+fun Stat(text: String, color: androidx.compose.ui.graphics.Color = Ink) = Text(
+    text,
+    fontFamily = InterFontFamily,
+    fontSize = 26.sp,
+    fontWeight = FontWeight.Light,
+    letterSpacing = (-0.4).sp,
+    color = color,
+    style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum, ss01"),
+)
 
 /** Ten blocks that fill in as the 7-day average passes each milestone. */
 @Composable
@@ -272,19 +325,24 @@ fun MilestoneBar(m: Milestones, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         repeat(m.total) { i ->
             Box(
-                Modifier.weight(1f).height(10.dp)
-                    .background(if (i < m.done) Teal else Mint, RoundedCornerShape(3.dp))
+                Modifier.weight(1f).height(8.dp)
+                    .background(if (i < m.done) Teal else Mint, RoundedCornerShape(50))
                     .semantics { contentDescription = if (i < m.done) "Milestone ${i + 1} done" else "Milestone ${i + 1} to go" },
             )
         }
     }
 }
 
-/** "+ Add weight": type in a weight taken without the scale. */
+/** "+ Add weight": primary filled indigo pill CTA. */
 @Composable
 fun AddWeightButton(state: UiState, vm: MainViewModel, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }, modifier, border = BorderStroke(1.dp, Hairline)) { Text("+ Add weight") }
+    androidx.compose.material3.Button(
+        onClick = { open = true },
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+    ) { Text("+ Add weight", fontWeight = FontWeight.Normal) }
     if (open) {
         AddWeightDialog(
             people = state.people, personId = state.selectedPersonId,
@@ -359,10 +417,47 @@ private fun WaterSection(person: Person, weightKg: Double?, today: LocalDate) {
         Water.summary(entries, Water.goalMl(person.waterGoalMl, weightKg), today)
     }
     val undo = Water.undoable(entries, today)
+    val waterLock = remember { kotlinx.coroutines.sync.Mutex() }
+    val lastTime = remember(undo?.id, undo?.timeMillis, undo?.zoneOffsetSeconds) {
+        undo?.let { w ->
+            val fmt = if (android.text.format.DateFormat.is24HourFormat(context)) {
+                DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
+            } else {
+                DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+            }
+            java.time.Instant.ofEpochMilli(w.timeMillis)
+                .atOffset(java.time.ZoneOffset.ofTotalSeconds(w.zoneOffsetSeconds))
+                .format(fmt)
+        }
+    }
     WaterCard(
         summary, canUndo = undo != null, hc = hc,
-        onAdd = { ml -> scope.launch(Dispatchers.IO) { repo.addWater(ml); runCatching { hcWater.pushPending() } } },
-        onUndo = { undo?.let { w -> scope.launch(Dispatchers.IO) { repo.deleteWater(w.id); runCatching { hcWater.delete(w.id) } } } },
+        lastUndoMl = undo?.ml,
+        lastUndoTime = lastTime,
+        onAdd = { ml ->
+            scope.launch(Dispatchers.IO) {
+                waterLock.lock()
+                try {
+                    repo.addWater(ml)
+                    runCatching { hcWater.pushPending() }
+                } finally {
+                    waterLock.unlock()
+                }
+            }
+        },
+        onUndo = {
+            undo?.let { w ->
+                scope.launch(Dispatchers.IO) {
+                    waterLock.lock()
+                    try {
+                        repo.deleteWater(w.id)
+                        runCatching { hcWater.delete(w.id) }
+                    } finally {
+                        waterLock.unlock()
+                    }
+                }
+            }
+        },
         onAllowHc = { launcher.launch(hcWater.permissions) },
     )
     if (asking) WaterQuestion { yes ->

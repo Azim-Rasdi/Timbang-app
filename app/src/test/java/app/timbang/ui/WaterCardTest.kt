@@ -32,14 +32,28 @@ class WaterCardTest {
     @Test fun showsTodayAgainstTheGoalAndLogsDrinks() {
         val added = mutableListOf<Int>()
         var undone = false
-        compose.setContent { WaterCard(summary, canUndo = true, hc = WaterHc.ON, onAdd = { added += it }, onUndo = { undone = true }, onAllowHc = {}) }
+        compose.setContent {
+            WaterCard(
+                summary, canUndo = true, hc = WaterHc.ON,
+                onAdd = { added += it }, onUndo = { undone = true }, onAllowHc = {},
+                lastUndoMl = 500, lastUndoTime = "10:00",
+            )
+        }
         compose.onNodeWithText("0.75 / 3.0 L").assertExists()
         compose.onNodeWithText("2 days in a row", substring = true).assertExists()
+        compose.onNodeWithText("Last: 500 ml · 10:00").assertExists()
         compose.onNodeWithText("+250 ml").performClick()
         compose.onNodeWithText("+500 ml").performClick()
-        compose.onNodeWithText("Undo").performClick()
+        compose.onNodeWithText("Delete last").performClick()
         assertEquals(listOf(250, 500), added)
         assertEquals(true, undone)
+    }
+
+    @Test fun hidesDeleteLastWhenNothingToRemove() {
+        compose.setContent {
+            WaterCard(summary, canUndo = false, hc = WaterHc.ON, onAdd = {}, onUndo = {}, onAllowHc = {})
+        }
+        compose.onNodeWithText("Delete last").assertDoesNotExist()
     }
 
     @Test fun offersHealthConnectWhenNotAllowed() {

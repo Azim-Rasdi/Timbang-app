@@ -31,11 +31,16 @@ fun MonthlyTable(rows: List<MonthRow>, goalStart: LocalDate?, today: LocalDate =
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 values.forEachIndexed { i, v ->
                     Text(
-                        v, Modifier.weight(weights[i]), fontSize = 13.sp,
-                        fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (bold) Muted else Color.Unspecified,
+                        v,
+                        Modifier.weight(weights[i]),
+                        fontFamily = InterFontFamily,
+                        fontSize = 13.sp,
+                        letterSpacing = if (bold) 0.sp else (-0.3).sp,
+                        fontWeight = if (bold) FontWeight.Medium else FontWeight.Light,
+                        color = if (bold) Muted else Ink,
                         textAlign = if (i == 0) TextAlign.Start else TextAlign.End,
                         maxLines = 1,
+                        style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum, ss01"),
                     )
                 }
             }

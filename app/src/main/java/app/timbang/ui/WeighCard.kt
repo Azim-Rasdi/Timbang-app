@@ -1,7 +1,9 @@
 package app.timbang.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -9,8 +11,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -44,8 +48,15 @@ fun WeighCard(
 ) {
     var picking by remember { mutableStateOf(false) }
     val last = session.last
+    val cardShape = RoundedCornerShape(16.dp)
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Hero).padding(20.dp),
+        Modifier
+            .fillMaxWidth()
+            .shadow(elevation = 10.dp, shape = cardShape, ambientColor = Color(0x28003770), spotColor = Color(0x28003770))
+            .clip(cardShape)
+            .background(Hero)
+            .border(1.dp, Color.White.copy(alpha = 0.14f), cardShape)
+            .padding(24.dp),
     ) {
         val status = when {
             session.error != null -> "⚠ ${session.error}"
@@ -55,11 +66,29 @@ fun WeighCard(
             session.phase == Phase.DONE -> "Done, step off"
             else -> "Listening · step on the scale"
         }
-        Text(status, color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(kg(session.live ?: last?.weightKg), color = Color.White, fontSize = 56.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.width(6.dp))
-            Text("kg", color = Color.White.copy(alpha = 0.8f), fontSize = 20.sp, modifier = Modifier.padding(bottom = 12.dp))
+        val dotColor = when {
+            session.error != null -> Ruby
+            !session.listening -> Color.White.copy(alpha = 0.4f)
+            session.phase == Phase.MEASURING -> Magenta
+            else -> Color(0xFF4CC399)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(dotColor))
+            Text(status, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, fontWeight = FontWeight.Normal)
+        }
+        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 6.dp)) {
+            Text(
+                kg(session.live ?: last?.weightKg),
+                color = Color.White,
+                fontFamily = InterFontFamily,
+                fontSize = 56.sp,
+                lineHeight = 58.sp,
+                fontWeight = FontWeight.Light,
+                letterSpacing = (-1.4).sp,
+                style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum, ss01"),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text("kg", color = Color.White.copy(alpha = 0.72f), fontSize = 20.sp, fontWeight = FontWeight.Light, modifier = Modifier.padding(bottom = 10.dp))
         }
 
         if (session.needsPerson) {

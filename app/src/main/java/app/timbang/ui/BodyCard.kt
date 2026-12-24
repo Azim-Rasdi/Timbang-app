@@ -35,10 +35,16 @@ fun BodyCard(points: List<DayPoint>, today: LocalDate, bodyChange: BodyChange?) 
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 values.forEachIndexed { i, v ->
                     Text(
-                        v, Modifier.weight(weights[i]), fontSize = 13.sp, maxLines = 1,
-                        fontWeight = if (bold) FontWeight.SemiBold else if (i == 1) FontWeight.Medium else FontWeight.Normal,
-                        color = colors.getOrNull(i) ?: if (bold) Muted else Color.Unspecified,
+                        v,
+                        Modifier.weight(weights[i]),
+                        fontFamily = InterFontFamily,
+                        fontSize = 13.sp,
+                        letterSpacing = if (bold) 0.sp else (-0.3).sp,
+                        maxLines = 1,
+                        fontWeight = if (bold) FontWeight.Medium else if (i == 1) FontWeight.Normal else FontWeight.Light,
+                        color = colors.getOrNull(i) ?: if (bold) Muted else Ink,
                         textAlign = if (i == 0) TextAlign.Start else TextAlign.End,
+                        style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum, ss01"),
                     )
                 }
             }

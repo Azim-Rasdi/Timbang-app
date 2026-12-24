@@ -55,7 +55,10 @@ object Water {
 
     /** The latest of today's own entries: the one Undo removes. Other apps' entries are left alone. */
     fun undoable(entries: List<WaterEntry>, today: LocalDate): WaterEntry? =
-        entries.filter { !it.fromOtherApp && it.date == today }.maxByOrNull { it.timeMillis }
+        entries.filter { !it.fromOtherApp && it.date == today }
+            .withIndex()
+            .maxWithOrNull(compareBy({ it.value.timeMillis }, { it.index }))
+            ?.value
 
     /** [existing] plus [incoming] entries whose id isn't there yet, oldest first. */
     fun merge(existing: List<WaterEntry>, incoming: List<WaterEntry>): List<WaterEntry> {

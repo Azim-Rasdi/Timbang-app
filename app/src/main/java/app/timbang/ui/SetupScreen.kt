@@ -73,19 +73,29 @@ fun SetupScreen(state: UiState, vm: MainViewModel, onDone: () -> Unit) {
         Step.HEALTH -> 5
         null -> totalSteps
     }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text("Timbang", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Teal)
-        if (step != null) Small("Step $currentStepNumber of $totalSteps")
-        when (step) {
-            Step.PERMISSIONS -> PermissionsStep { if (hasBlePermissions(context)) advance() }
-            Step.SCALE -> ScaleStep(onFound = { vm.setScaleAddress(it); advance() })
-            Step.ME -> MeStep(vm) { advance() }
-            Step.HEALTH -> HealthStep(onNext = { vm.syncNow(); advance() })
-            Step.BACKUP -> BackupStep(vm) { advance() }
-            null -> LaunchedEffect(Unit) { onDone() }
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        GradientMeshBackdrop()
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                "Timbang",
+                fontFamily = InterFontFamily,
+                fontSize = 36.sp,
+                fontWeight = FontWeight.Light,
+                letterSpacing = (-0.9).sp,
+                color = Ink,
+            )
+            if (step != null) Small("Step $currentStepNumber of $totalSteps")
+            when (step) {
+                Step.PERMISSIONS -> PermissionsStep { if (hasBlePermissions(context)) advance() }
+                Step.SCALE -> ScaleStep(onFound = { vm.setScaleAddress(it); advance() })
+                Step.ME -> MeStep(vm) { advance() }
+                Step.HEALTH -> HealthStep(onNext = { vm.syncNow(); advance() })
+                Step.BACKUP -> BackupStep(vm) { advance() }
+                null -> LaunchedEffect(Unit) { onDone() }
+            }
         }
     }
 }

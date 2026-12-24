@@ -105,17 +105,29 @@ private fun App(vm: MainViewModel) {
     }
 
     Scaffold(
+        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar {
-                listOf(
-                    "Dashboard" to Icons.Filled.Home,
-                    "History" to Icons.AutoMirrored.Filled.List,
-                    "Settings" to Icons.Filled.Settings,
-                ).forEachIndexed { i, (label, icon) ->
-                    NavigationBarItem(
-                        selected = tab == i, onClick = { tab = i },
-                        icon = { Icon(icon, contentDescription = null) }, label = { Text(label) },
+            androidx.compose.foundation.layout.Column {
+                androidx.compose.material3.HorizontalDivider(color = app.timbang.ui.Hairline)
+                NavigationBar(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface) {
+                    val itemColors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                        selectedIconColor = app.timbang.ui.IndigoDeep,
+                        selectedTextColor = app.timbang.ui.IndigoDeep,
+                        indicatorColor = app.timbang.ui.IndigoSubdued.copy(alpha = 0.45f),
+                        unselectedIconColor = app.timbang.ui.Muted,
+                        unselectedTextColor = app.timbang.ui.Muted,
                     )
+                    listOf(
+                        "Dashboard" to Icons.Filled.Home,
+                        "History" to Icons.AutoMirrored.Filled.List,
+                        "Settings" to Icons.Filled.Settings,
+                    ).forEachIndexed { i, (label, icon) ->
+                        NavigationBarItem(
+                            selected = tab == i, onClick = { tab = i },
+                            colors = itemColors,
+                            icon = { Icon(icon, contentDescription = null) }, label = { Text(label) },
+                        )
+                    }
                 }
             }
         },

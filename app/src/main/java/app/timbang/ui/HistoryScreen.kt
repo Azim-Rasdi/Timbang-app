@@ -54,7 +54,15 @@ fun HistoryScreen(state: UiState, vm: MainViewModel) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text("History", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Teal, modifier = Modifier.align(Alignment.CenterVertically))
+            Text(
+                "History",
+                fontFamily = InterFontFamily,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Light,
+                letterSpacing = (-0.5).sp,
+                color = Ink,
+                modifier = Modifier.align(Alignment.CenterVertically),
+            )
             Box(Modifier.align(Alignment.CenterVertically)) { AddWeightButton(state, vm) }
             TextButton(
                 modifier = Modifier.align(Alignment.CenterVertically),

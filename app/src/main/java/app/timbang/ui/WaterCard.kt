@@ -6,12 +6,19 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -52,6 +59,8 @@ fun WaterCard(
     onAdd: (Int) -> Unit,
     onUndo: () -> Unit,
     onAllowHc: () -> Unit,
+    lastUndoMl: Int? = null,
+    lastUndoTime: String? = null,
 ) {
     var other by rememberSaveable { mutableStateOf(false) }
     Section("Water", collapsible = true) {
@@ -79,7 +88,36 @@ fun WaterCard(
         ) {
             Water.QUICK_ML.forEach { ml -> OutlinedButton(onClick = { onAdd(ml) }) { Text("+$ml ml") } }
             TextButton(onClick = { other = true }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Other…") }
-            if (canUndo) TextButton(onClick = onUndo, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Undo") }
+        }
+        if (canUndo) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                val lastLabel = when {
+                    lastUndoMl != null && lastUndoTime != null -> "Last: $lastUndoMl ml · $lastUndoTime"
+                    lastUndoMl != null -> "Last: $lastUndoMl ml"
+                    else -> "Remove last drink"
+                }
+                Small(lastLabel, Modifier.weight(1f))
+                TextButton(
+                    onClick = onUndo,
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    modifier = Modifier.testTag("water-undo").semantics {
+                        contentDescription = if (lastUndoMl != null) "Delete last drink, $lastUndoMl ml" else "Delete last drink"
+                    },
+                ) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text("Delete last", color = MaterialTheme.colorScheme.error)
+                }
+            }
         }
         WaterBars(summary, Modifier.fillMaxWidth().height(44.dp).padding(top = 8.dp))
         when (hc) {

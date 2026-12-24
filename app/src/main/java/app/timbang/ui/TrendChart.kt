@@ -67,9 +67,9 @@ fun TrendChart(points: List<DayPoint>, goal: Goal?, today: LocalDate) {
         }
         SeriesChart(from, today, shown.map { it.date to it.reading.weightKg }, avg, path)
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("● Morning", fontSize = 11.sp, color = Teal.copy(alpha = 0.6f))
+            Text("● Morning", fontSize = 11.sp, color = IndigoSoft.copy(alpha = 0.7f))
             Text("━ 7-day avg", fontSize = 11.sp, color = Teal)
-            if (goal != null) Text("┅ Goal path", fontSize = 11.sp, color = Orange)
+            if (goal != null) Text("┅ Goal path", fontSize = 11.sp, color = Ruby)
         }
     }
 }
@@ -106,7 +106,7 @@ fun SeriesChart(
         ) {
             listOf(hi, (hi + lo) / 2, lo).forEach { Text(kg(it, labelDigits), fontSize = 10.sp, color = Muted) }
         }
-        val teal = Teal; val orange = Orange; val grid = Hairline
+        val teal = Teal; val dotColor = IndigoSoft; val ruby = Ruby; val grid = Hairline
         Box(Modifier.weight(1f).height(180.dp).padding(start = 6.dp)) {
             Canvas(Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = description }) {
                 fun x(d: LocalDate) = size.width * ChronoUnit.DAYS.between(from, d) / days
@@ -116,11 +116,11 @@ fun SeriesChart(
                 }
                 if (dashed.size == 2) {
                     drawLine(
-                        orange, Offset(x(dashed[0].first), y(dashed[0].second)), Offset(x(dashed[1].first), y(dashed[1].second)),
+                        ruby, Offset(x(dashed[0].first), y(dashed[0].second)), Offset(x(dashed[1].first), y(dashed[1].second)),
                         strokeWidth = 3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)),
                     )
                 }
-                dots.forEach { (d, v) -> drawCircle(teal.copy(alpha = 0.35f), 5f, Offset(x(d), y(v))) }
+                dots.forEach { (d, v) -> drawCircle(dotColor.copy(alpha = 0.42f), 5f, Offset(x(d), y(v))) }
                 if (line.size > 1) {
                     val p = Path().apply {
                         line.forEachIndexed { i, (d, v) -> if (i == 0) moveTo(x(d), y(v)) else lineTo(x(d), y(v)) }
