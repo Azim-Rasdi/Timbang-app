@@ -1,0 +1,69 @@
+package app.timbang.ui
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.timbang.core.MonthRow
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.TextStyle
+import java.util.Locale
+
+@Composable
+fun MonthlyTable(rows: List<MonthRow>, goalStart: LocalDate?, today: LocalDate = LocalDate.now()) {
+    Section("Monthly", collapsible = true, startOpen = false) {
+        if (rows.isEmpty()) {
+            Text("Monthly rows appear after the first reading.", color = Muted, fontSize = 13.sp)
+            return@Section
+        }
+        val weights = listOf(1.6f, 1f, 1f)
+        @Composable
+        fun cells(values: List<String>, bold: Boolean = false) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                values.forEachIndexed { i, v ->
+                    Text(
+                        v, Modifier.weight(weights[i]), fontSize = 13.sp,
+                        fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (bold) Muted else Color.Unspecified,
+                        textAlign = if (i == 0) TextAlign.Start else TextAlign.End,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        cells(listOf("Month", "Avg kg", "Change"), bold = true)
+        rows.forEach { r ->
+            HorizontalDivider(color = Hairline)
+            val name = r.month.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) +
+                if (r.month.year != today.year) " " + (r.month.year % 100).toString().padStart(2, '0') else ""
+            val label = when {
+                r.soFar -> "$name*"
+                goalStart != null && goalStart.dayOfMonth > 1 && YearMonth.from(goalStart) == r.month -> "$name from ${ordinal(goalStart.dayOfMonth)}"
+                else -> name
+            }
+            cells(listOf(label, kg(r.avgKg), signed(r.changeKg)))
+        }
+        Text(
+            "Change uses the 7-day average at month end." + if (rows.any { it.soFar }) " * = month so far." else "",
+            fontSize = 11.sp, color = Muted, modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+
+fun ordinal(n: Int): String = n.toString() + when {
+    n % 100 in 11..13 -> "th"
+    n % 10 == 1 -> "st"
+    n % 10 == 2 -> "nd"
+    n % 10 == 3 -> "rd"
+    else -> "th"
+}

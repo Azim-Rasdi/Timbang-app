@@ -1,0 +1,5 @@
+{
+  "name": "Timbang",
+  "description": "Smart Bluetooth body composition scale app with Health Connect sync, water tracking, calorie targets, milestones, and JSON backup.",
+  "requestFramePermissions": []
+}
